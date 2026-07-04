@@ -13,7 +13,7 @@ def obtener_bitacora():
 	select a.nro_log,
 	a.accion,
 	a.descripcion,
-	a.fecha_hora,
+	to_char(a.fecha_hora,'YYYY-MM-DD HH24:MI:SS') as fecha_hora,
 	b.nombre_completo
 	from sangre.t_bitacora a 
 	inner join sangre.t_usuario b  on a.nro_usuario=b.nro_usuario 
