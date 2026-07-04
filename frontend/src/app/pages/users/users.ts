@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { UsersService } from '../../services/users';
 import { finalize } from 'rxjs/operators';
 import { Router } from '@angular/router';
+
 @Component({
   selector: 'app-users',
   standalone: true,
@@ -11,15 +12,14 @@ import { Router } from '@angular/router';
   templateUrl: './users.html'
 })
 export class UsersComponent implements OnInit {
-    private router = inject(Router);
 
+  private router = inject(Router);
   private usersService = inject(UsersService);
 
   filtro: string = '';
 
-
   usuarios: any[] = [];
-  cargando = false;
+  cargando: boolean = true; 
 
   toast: { message: string; type: 'success' | 'error' } | null = null;
 
@@ -28,13 +28,14 @@ export class UsersComponent implements OnInit {
   }
 
   get usuariosFiltrados() {
-    if (!this.usuarios) return [];
+    const lista = this.usuarios ?? [];
+    const texto = (this.filtro ?? '').toLowerCase().trim();
 
-    const texto = this.filtro.toLowerCase().trim();
+    if (!texto) return lista;
 
-    return this.usuarios.filter(u =>
-      u.nombre_completo?.toLowerCase().includes(texto) ||
-      u.ci?.toLowerCase().includes(texto)
+    return lista.filter(u =>
+      (u.nombre_completo ?? '').toLowerCase().includes(texto) ||
+      (u.ci ?? '').toLowerCase().includes(texto)
     );
   }
 
@@ -52,16 +53,21 @@ export class UsersComponent implements OnInit {
         error: (err) => {
           console.error(err);
           this.usuarios = [];
-          this.mostrarToast('Error al cargar usuarios ', 'error');
+          this.mostrarToast('Error al cargar usuarios', 'error');
         }
       });
   }
+
+  
   irRegistrar(): void {
     this.router.navigate(['/registrar-administrativo']);
   }
-    irVolver(): void {
+
+  irVolver(): void {
     this.router.navigate(['/home']);
   }
+
+
   mostrarToast(message: string, type: 'success' | 'error' = 'success') {
     this.toast = { message, type };
 
@@ -70,7 +76,6 @@ export class UsersComponent implements OnInit {
     }, 3000);
   }
 
- 
   eliminarUsuario(id: number): void {
     if (!confirm('¿Seguro que deseas eliminar este usuario?')) return;
 
@@ -81,7 +86,7 @@ export class UsersComponent implements OnInit {
           this.mostrarToast('Usuario eliminado ✔', 'success');
         },
         error: () => {
-          this.mostrarToast('Error al eliminar usuario ', 'error');
+          this.mostrarToast('Error al eliminar usuario', 'error');
         }
       });
   }

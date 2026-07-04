@@ -20,6 +20,7 @@ import { PrivateLayoutComponent } from './layouts/private-layout/private-layout'
 //GUARDS
 import { publicGuard } from './guards/public-guard';
 import { authGuard } from './guards/auth-guard';
+import { AuditComponent } from './pages/audit/audit';
 
 export const routes: Routes = [
 
@@ -60,6 +61,11 @@ export const routes: Routes = [
         path: 'registrar-administrativo',
         component: RegistrarAdministrativoComponent
       },
+
+      {
+        path: 'audit',
+        component: AuditComponent
+      },      
       {
         path: 'emergencias',
         component: EmergenciasListaComponent
