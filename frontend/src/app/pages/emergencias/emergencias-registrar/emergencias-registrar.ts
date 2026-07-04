@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, ChangeDetectorRef, NgZone, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  ChangeDetectorRef,
+  NgZone,
+  OnInit,
+  inject,
+  ViewChild,
+  ElementRef
+} from '@angular/core';
 import {
   ReactiveFormsModule,
   UntypedFormBuilder,
@@ -11,8 +19,7 @@ import { finalize } from 'rxjs';
 
 import {
   EmergenciasService,
-  CrearEmergenciaRequest,
-  PrioridadEmergencia
+  CrearEmergenciaRequest
 } from '../../../services/emergencias';
 
 import {
@@ -21,6 +28,8 @@ import {
 } from '../../../services/hospitales';
 
 import { MapaUbicacionesComponent } from '../../../shared/components/mapa-ubicaciones/mapa-ubicaciones';
+
+type PrioridadEmergencia = 'ALTA' | 'MEDIA' | 'BAJA';
 
 interface EvidenciaPreview {
   nombre: string;
@@ -72,6 +81,17 @@ export class EmergenciasRegistrarComponent implements OnInit {
   successMessage = '';
 
   mostrarMapa = true;
+
+  @ViewChild('cameraVideo') cameraVideo?: ElementRef<HTMLVideoElement>;
+
+  camaraAbierta = false;
+  modoCamara: 'FOTO' | 'VIDEO' = 'FOTO';
+  isCamaraCargando = false;
+  isGrabandoVideo = false;
+
+  private cameraStream: MediaStream | null = null;
+  private mediaRecorder: MediaRecorder | null = null;
+  private videoChunks: Blob[] = [];
 
   ngOnInit(): void {
     this.cargarHospitales();
@@ -235,15 +255,21 @@ export class EmergenciasRegistrarComponent implements OnInit {
     }
 
     seleccionados.forEach((archivo) => {
-      if (!archivo.type.startsWith('image/')) {
-        this.errorMessage = 'Solo se permiten imágenes como evidencia.';
+      const esImagen = archivo.type.startsWith('image/');
+      const esVideo = archivo.type.startsWith('video/');
+
+      if (!esImagen && !esVideo) {
+        this.errorMessage = 'Solo se permiten imágenes o videos como evidencia.';
         return;
       }
 
       const pesoMb = archivo.size / 1024 / 1024;
+      const limiteMb = esVideo ? 25 : 5;
 
-      if (pesoMb > 3) {
-        this.errorMessage = 'Cada imagen debe pesar máximo 3 MB.';
+      if (pesoMb > limiteMb) {
+        this.errorMessage = esVideo
+          ? 'Cada video debe pesar máximo 25 MB.'
+          : 'Cada imagen debe pesar máximo 5 MB.';
         return;
       }
 
@@ -257,13 +283,20 @@ export class EmergenciasRegistrarComponent implements OnInit {
             : resultado;
 
           this.evidencias.push({
-            nombre: archivo.name,
+            nombre: archivo.name || this.generarNombreArchivo(archivo.type),
             tipo_archivo: archivo.type,
             peso_kb: Math.round(archivo.size / 1024),
             preview: resultado,
             base64
           });
 
+          this.cdr.detectChanges();
+        });
+      };
+
+      reader.onerror = () => {
+        this.ngZone.run(() => {
+          this.errorMessage = 'No se pudo leer uno de los archivos seleccionados.';
           this.cdr.detectChanges();
         });
       };
@@ -292,7 +325,7 @@ export class EmergenciasRegistrarComponent implements OnInit {
 
     const payload: CrearEmergenciaRequest = {
       nro_hospital: Number(this.form.get('nro_hospital')?.value),
-      prioridad: String(this.form.get('prioridad')?.value || 'MEDIA') as PrioridadEmergencia,
+      prioridad: String(this.form.get('prioridad')?.value || 'MEDIA') as any,
       diagnostico: String(this.form.get('diagnostico')?.value || '').trim(),
       latitud: Number(this.form.get('latitud')?.value),
       longitud: Number(this.form.get('longitud')?.value),
@@ -364,6 +397,10 @@ export class EmergenciasRegistrarComponent implements OnInit {
     return this.convertirNumero(this.form.get('longitud')?.value);
   }
 
+  get tieneCoordenadas(): boolean {
+    return this.latitud !== null && this.longitud !== null;
+  }
+
   get diagnosticoLength(): number {
     return String(this.form.get('diagnostico')?.value || '').length;
   }
@@ -398,19 +435,289 @@ export class EmergenciasRegistrarComponent implements OnInit {
   textoPrioridad(prioridad: PrioridadEmergencia): string {
     const valor = String(prioridad || '').toUpperCase();
 
-    if (valor === 'ALTA') {
-      return 'Alta';
-    }
-
-    if (valor === 'MEDIA') {
-      return 'Media';
-    }
-
-    if (valor === 'BAJA') {
-      return 'Baja';
-    }
+    if (valor === 'ALTA') return 'Alta';
+    if (valor === 'MEDIA') return 'Media';
+    if (valor === 'BAJA') return 'Baja';
 
     return valor;
+  }
+
+  esImagenPreview(evidencia: EvidenciaPreview): boolean {
+    return String(evidencia.tipo_archivo || '').startsWith('image/');
+  }
+
+  esVideoPreview(evidencia: EvidenciaPreview): boolean {
+    return String(evidencia.tipo_archivo || '').startsWith('video/');
+  }
+
+  
+
+  async abrirCamara(modo: 'FOTO' | 'VIDEO'): Promise<void> {
+    this.errorMessage = '';
+
+    if (!this.puedeAdjuntarMas) {
+      this.errorMessage = 'Solo puedes adjuntar hasta 3 evidencias.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      this.errorMessage = 'Tu navegador no permite abrir la cámara desde la aplicación.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.modoCamara = modo;
+    this.camaraAbierta = true;
+    this.isCamaraCargando = true;
+    this.isGrabandoVideo = false;
+    this.videoChunks = [];
+    this.cdr.detectChanges();
+
+    try {
+      this.cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: {
+            ideal: 'environment'
+          }
+        },
+        audio: modo === 'VIDEO'
+      });
+
+      this.isCamaraCargando = false;
+      this.cdr.detectChanges();
+
+      setTimeout(() => {
+        const video = this.cameraVideo?.nativeElement;
+
+        if (video && this.cameraStream) {
+          video.srcObject = this.cameraStream;
+          video.play().catch((error) => {
+            console.error('Error reproduciendo cámara:', error);
+          });
+        }
+      }, 0);
+
+    } catch (error) {
+      console.error('Error abriendo cámara:', error);
+
+      this.errorMessage = 'No se pudo abrir la cámara. Revisa permisos del navegador o usa HTTPS.';
+      this.cerrarCamara();
+      this.cdr.detectChanges();
+    }
+  }
+
+  cerrarCamara(): void {
+    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+      this.mediaRecorder.onstop = null;
+      this.mediaRecorder.stop();
+    }
+
+    this.detenerStreamCamara();
+
+    this.camaraAbierta = false;
+    this.isCamaraCargando = false;
+    this.isGrabandoVideo = false;
+    this.mediaRecorder = null;
+    this.videoChunks = [];
+
+    this.cdr.detectChanges();
+  }
+
+  tomarFoto(): void {
+    const video = this.cameraVideo?.nativeElement;
+
+    if (!video) {
+      this.errorMessage = 'No se encontró la cámara activa.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const ancho = video.videoWidth || 1280;
+    const alto = video.videoHeight || 720;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = ancho;
+    canvas.height = alto;
+
+    const contexto = canvas.getContext('2d');
+
+    if (!contexto) {
+      this.errorMessage = 'No se pudo capturar la imagen.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    contexto.drawImage(video, 0, 0, ancho, alto);
+
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          this.ngZone.run(() => {
+            this.errorMessage = 'No se pudo generar la foto.';
+            this.cdr.detectChanges();
+          });
+          return;
+        }
+
+        this.ngZone.run(() => {
+          this.procesarBlobComoEvidencia(
+            blob,
+            `foto-emergencia-${Date.now()}.jpg`,
+            'image/jpeg'
+          );
+
+          this.cerrarCamara();
+        });
+      },
+      'image/jpeg',
+      0.9
+    );
+  }
+
+  iniciarGrabacion(): void {
+    if (!this.cameraStream) {
+      this.errorMessage = 'No hay cámara activa para grabar.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    if (typeof MediaRecorder === 'undefined') {
+      this.errorMessage = 'Tu navegador no permite grabar video desde la aplicación.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.videoChunks = [];
+
+    const tipoVideo = this.obtenerTipoVideoSoportado();
+
+    try {
+      this.mediaRecorder = tipoVideo
+        ? new MediaRecorder(this.cameraStream, { mimeType: tipoVideo })
+        : new MediaRecorder(this.cameraStream);
+
+      this.mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          this.videoChunks.push(event.data);
+        }
+      };
+
+      this.mediaRecorder.onstop = () => {
+        this.ngZone.run(() => {
+          const tipo = this.mediaRecorder?.mimeType || tipoVideo || 'video/webm';
+
+          const blob = new Blob(this.videoChunks, {
+            type: tipo
+          });
+
+          this.procesarBlobComoEvidencia(
+            blob,
+            `video-emergencia-${Date.now()}.webm`,
+            tipo
+          );
+
+          this.detenerStreamCamara();
+
+          this.camaraAbierta = false;
+          this.isGrabandoVideo = false;
+          this.mediaRecorder = null;
+          this.videoChunks = [];
+
+          this.cdr.detectChanges();
+        });
+      };
+
+      this.mediaRecorder.start();
+      this.isGrabandoVideo = true;
+      this.cdr.detectChanges();
+
+    } catch (error) {
+      console.error('Error iniciando grabación:', error);
+      this.errorMessage = 'No se pudo iniciar la grabación de video.';
+      this.cdr.detectChanges();
+    }
+  }
+
+  detenerGrabacion(): void {
+    if (!this.mediaRecorder || this.mediaRecorder.state === 'inactive') {
+      return;
+    }
+
+    this.isGrabandoVideo = false;
+    this.mediaRecorder.stop();
+    this.cdr.detectChanges();
+  }
+
+  private detenerStreamCamara(): void {
+    if (this.cameraStream) {
+      this.cameraStream.getTracks().forEach((track) => track.stop());
+    }
+
+    this.cameraStream = null;
+
+    const video = this.cameraVideo?.nativeElement;
+
+    if (video) {
+      video.srcObject = null;
+    }
+  }
+
+  private obtenerTipoVideoSoportado(): string {
+    const tipos = [
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm',
+      'video/mp4'
+    ];
+
+    return tipos.find((tipo) => MediaRecorder.isTypeSupported(tipo)) || '';
+  }
+
+  private procesarBlobComoEvidencia(blob: Blob, nombre: string, tipoArchivo: string): void {
+    const esVideo = tipoArchivo.startsWith('video/');
+    const pesoMb = blob.size / 1024 / 1024;
+    const limiteMb = esVideo ? 25 : 5;
+
+    if (pesoMb > limiteMb) {
+      this.errorMessage = esVideo
+        ? 'El video grabado supera los 25 MB.'
+        : 'La imagen capturada supera los 5 MB.';
+
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      this.ngZone.run(() => {
+        const resultado = String(reader.result || '');
+
+        const base64 = resultado.includes(',')
+          ? resultado.split(',')[1]
+          : resultado;
+
+        this.evidencias.push({
+          nombre,
+          tipo_archivo: tipoArchivo,
+          peso_kb: Math.round(blob.size / 1024),
+          preview: resultado,
+          base64
+        });
+
+        this.cdr.detectChanges();
+      });
+    };
+
+    reader.onerror = () => {
+      this.ngZone.run(() => {
+        this.errorMessage = 'No se pudo procesar la evidencia capturada.';
+        this.cdr.detectChanges();
+      });
+    };
+
+    reader.readAsDataURL(blob);
   }
 
   trackByHospital(index: number, hospital: Hospital): number {
@@ -441,5 +748,17 @@ export class EmergenciasRegistrarComponent implements OnInit {
     const numero = Number(valor);
 
     return Number.isFinite(numero) ? numero : null;
+  }
+
+  private generarNombreArchivo(tipo: string): string {
+    if (tipo.startsWith('video/')) {
+      return `video-emergencia-${Date.now()}.mp4`;
+    }
+
+    if (tipo.startsWith('image/')) {
+      return `foto-emergencia-${Date.now()}.jpg`;
+    }
+
+    return `evidencia-${Date.now()}`;
   }
 }

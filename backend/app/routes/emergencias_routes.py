@@ -78,3 +78,23 @@ def obtener_feed_compatibles(payload: dict = Depends(verificar_token)):
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error interno: {str(e)}")
+
+
+@router.get("/{nro_emergencia}/evidencias")
+def obtener_evidencias_de_emergencia(
+    nro_emergencia: int,
+    payload_token: dict = Depends(verificar_token)
+):
+    try:
+        nro_usuario = payload_token.get("nro_usuario")
+
+        if not nro_usuario:
+            raise HTTPException(status_code=401, detail="Token inválido.")
+
+        return emergencias_services.listar_evidencias_emergencia(
+            nro_emergencia,
+            nro_usuario
+        )
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
