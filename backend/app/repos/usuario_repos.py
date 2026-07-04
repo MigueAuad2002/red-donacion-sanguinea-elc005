@@ -2,9 +2,6 @@ from app.classes.postgre import PostgreSQL
 from app.config import Config
 import hashlib
 
-
-
-
 def obtener_usuario_ci(ci:str):
     db=PostgreSQL()
 
@@ -40,7 +37,7 @@ def obtener_usuario_ci(ci:str):
 
 
 
-def registrar_usuario(data: dict):
+def registrar_administrativo(data: dict):
     db = PostgreSQL()
 
     try:
@@ -61,7 +58,7 @@ def registrar_usuario(data: dict):
             data['genero'].upper(),
             data.get('telefono'),
             data.get('correo'),
-            data.get('id_rol'), #POR DEFECTO ROL 1(CIUDADANO)
+            data.get('id_rol'), 
             data['id_sangre']
         )
 
@@ -132,7 +129,21 @@ def obtener_usuario(id):
         db.create_connection()
 
         query = f"""
-            SELECT * FROM {Config.SCHEMA}.T_USUARIO
+             SELECT 
+                a.nro_usuario,
+                a.nombre_completo,
+                a.ci::text as ci,
+                to_char(a.fecha_nacimiento,'YYYY-MM-DD') as fecha_nacimiento,
+                a.genero,
+                a.telefono,
+                a.correo,
+                a.estado,
+               b.nombre_rol,
+               c.tipo_sangre,
+               c.factor_rh
+			   FROM {Config.SCHEMA}.T_USUARIO a 
+			inner join {Config.SCHEMA}.t_rol b on a.id_rol=b.id_Rol
+			inner join {Config.SCHEMA}.t_tipo_sangre c on a.id_sangre=c.id_Sangre
             WHERE nro_usuario = %s AND estado = TRUE
         """
 
@@ -147,21 +158,37 @@ def actualizar_usuario(id, data):
     try:
         db.create_connection()
 
+        campos = []
+        valores = []
+
+        if "nombre_completo" in data:
+            campos.append("nombre_completo = %s")
+            valores.append(data["nombre_completo"])
+
+        if "telefono" in data:
+            campos.append("telefono = %s")
+            valores.append(data["telefono"])
+
+        if "correo" in data:
+            campos.append("correo = %s")
+            valores.append(data["correo"])
+
+        # Si no llegó ningún campo para actualizar
+        if not campos:
+            return None
+
         query = f"""
             UPDATE {Config.SCHEMA}.T_USUARIO
-            SET nombre_completo=%s, telefono=%s, correo=%s
-            WHERE nro_usuario=%s
+            SET {", ".join(campos)}
+            WHERE nro_usuario = %s
             RETURNING nro_usuario
         """
 
+        valores.append(id)
+
         return db.execute_query(
             query,
-            (
-                data.get("nombre_completo"),
-                data.get("telefono"),
-                data.get("correo"),
-                id
-            ),
+            tuple(valores),
             fetchone=True,
             commit=True
         )
@@ -170,6 +197,7 @@ def actualizar_usuario(id, data):
         db.close_connection()
 
 
+        
 def eliminar_usuario(id):
     db = PostgreSQL()
     try:
