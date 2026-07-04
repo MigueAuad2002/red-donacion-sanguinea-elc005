@@ -12,6 +12,7 @@ import { UsersComponent } from './pages/users/users';
 import { RegisterComponent } from './pages/register/register';
 import { CompatibilidadSanguineaComponent } from './pages/compatibilidad-sanguinea/compatibilidad-sanguinea';
 import { EmergenciasRegistrarComponent } from './pages/emergencias/emergencias-registrar/emergencias-registrar';
+import { RegistrarAdministrativoComponent } from './pages/registrar-administrativo/registrar-administrativo'; 
 
 //LAYOUTS
 import { PrivateLayoutComponent } from './layouts/private-layout/private-layout';
@@ -54,6 +55,10 @@ export const routes: Routes = [
       {
         path: 'perfil',
         component: PerfilComponent
+      },
+      {
+        path: 'registrar-administrativo',
+        component: RegistrarAdministrativoComponent
       },
       {
         path: 'emergencias',

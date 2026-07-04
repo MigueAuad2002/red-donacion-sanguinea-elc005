@@ -2,7 +2,7 @@ from app.repos import usuario_repos
 from werkzeug.security import generate_password_hash
 
 
-def crear_usuario_admin(data: dict):
+def registrar_administrativo(data: dict):
     
     #VALIDACION DE CAMPOS OBLIGATORIOS
     campos_requeridos = ['nombre_completo', 'password', 'ci', 'fecha_nacimiento', 'genero', 'id_sangre']
@@ -23,7 +23,7 @@ def crear_usuario_admin(data: dict):
         data['id_rol'] = 1
 
     #INSERTAR EN LA DB
-    nuevo_id = usuario_repos.registrar_usuario(data)
+    nuevo_id = usuario_repos.registrar_administrativo(data)
 
     if not nuevo_id:
          raise ValueError('Ocurrió un error al intentar crear el registro en la base de datos.')

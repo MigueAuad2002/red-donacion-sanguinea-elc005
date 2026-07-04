@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { UsersService } from '../../services/users';
 import { finalize } from 'rxjs/operators';
-
+import { Router } from '@angular/router';
 @Component({
   selector: 'app-users',
   standalone: true,
@@ -11,6 +11,7 @@ import { finalize } from 'rxjs/operators';
   templateUrl: './users.html'
 })
 export class UsersComponent implements OnInit {
+    private router = inject(Router);
 
   private usersService = inject(UsersService);
 
@@ -55,8 +56,12 @@ export class UsersComponent implements OnInit {
         }
       });
   }
-
-  
+  irRegistrar(): void {
+    this.router.navigate(['/registrar-administrativo']);
+  }
+    irVolver(): void {
+    this.router.navigate(['/home']);
+  }
   mostrarToast(message: string, type: 'success' | 'error' = 'success') {
     this.toast = { message, type };
 
