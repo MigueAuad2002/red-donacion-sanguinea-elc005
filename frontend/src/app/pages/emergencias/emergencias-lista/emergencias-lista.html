@@ -1,13 +1,14 @@
-<main class="min-h-dvh bg-[#EBEBEB] px-4 py-5 sm:px-6 lg:px-8">
+<main class="min-h-dvh bg-[#EBEBEB] px-3 py-3 sm:px-6 lg:px-8">
 
   <div class="mx-auto w-full max-w-7xl">
 
-    <nav class="mb-5 flex flex-col gap-4 border-b border-[#D5D5D5] pb-5 sm:flex-row sm:items-center sm:justify-between">
+    <!-- NAV -->
+    <nav class="mb-3 flex items-center justify-between gap-3 border-b border-[#D5D5D5] pb-3 sm:mb-5 sm:pb-5">
 
       <button
         type="button"
         (click)="volverHome()"
-        class="flex min-w-0 items-center gap-3 text-left"
+        class="flex min-w-0 touch-manipulation items-center gap-3 text-left"
       >
         <div class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[6px] bg-[#9B1A1A]">
           <svg class="h-5 w-5 fill-white" viewBox="0 0 24 24">
@@ -16,272 +17,364 @@
         </div>
 
         <div class="min-w-0">
-          <strong class="block uppercase truncate text-[13px] font-bold leading-snug text-gray-900 sm:text-[14px]">
-            Centro de Emergencias
+          <strong class="block truncate text-[13px] font-bold uppercase leading-snug text-gray-900 sm:text-[14px]">
+            Emergencias
           </strong>
-          <span class="text-[11px] uppercase tracking-wide text-gray-400">
-            Gestión operativa de solicitudes de sangre
+          <span class="hidden text-[11px] uppercase tracking-wide text-gray-400 sm:block">
+            Feed compatible y seguimiento personal
           </span>
         </div>
       </button>
 
-      <div class="grid grid-cols-2 gap-2 sm:flex">
+      <div class="grid flex-shrink-0 grid-cols-3 gap-2">
+        <button
+          type="button"
+          (click)="registrarEmergencia()"
+          class="h-10 touch-manipulation rounded-[3px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] sm:px-4 sm:text-[12px]"
+        >
+          <span class="sm:hidden">Nueva</span>
+          <span class="hidden sm:inline">Registrar</span>
+        </button>
+
         <button
           type="button"
           (click)="irMapa()"
-          class="h-10 rounded-[3px] border border-[#CECECE] bg-white px-4 text-[12px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
+          class="h-10 touch-manipulation rounded-[3px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] sm:px-4 sm:text-[12px]"
         >
-          Ver mapa
+          Mapa
         </button>
 
         <button
           type="button"
           (click)="volverHome()"
-          class="h-10 rounded-[3px] bg-[#9B1A1A] px-4 text-[12px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515]"
+          class="h-10 touch-manipulation rounded-[3px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] sm:px-4 sm:text-[12px]"
         >
-          Volver
+          Home
         </button>
       </div>
 
     </nav>
 
-    <section class="mb-5 grid grid-cols-3 overflow-hidden rounded-[4px] border border-[#DADADA] bg-white">
-      <div class="border-r border-[#EBEBEB] px-3 py-4 text-center sm:px-5">
-        <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400 sm:text-[11px]">
-          Pendientes
-        </p>
-        <p class="mt-1 text-[20px] font-bold text-[#9B1A1A] sm:text-[24px]">
-          {{ totalPendientes }}
-        </p>
-      </div>
+    <!-- DASHBOARD LIMPIO -->
+    <section class="mb-3 rounded-[6px] border border-[#DADADA] bg-white p-3 shadow-sm sm:mb-4 sm:p-4">
 
-      <div class="border-r border-[#EBEBEB] px-3 py-4 text-center sm:px-5">
-        <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400 sm:text-[11px]">
-          En proceso
-        </p>
-        <p class="mt-1 text-[20px] font-bold text-amber-700 sm:text-[24px]">
-          {{ totalProceso }}
-        </p>
-      </div>
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
 
-      <div class="px-3 py-4 text-center sm:px-5">
-        <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400 sm:text-[11px]">
-          Atendidas
-        </p>
-        <p class="mt-1 text-[20px] font-bold text-green-700 sm:text-[24px]">
-          {{ totalAtendidas }}
-        </p>
-      </div>
-    </section>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-[#9B1A1A]"></span>
 
-    <section class="grid gap-5 lg:grid-cols-[280px_1fr]">
-
-      <aside class="h-fit rounded-[4px] border border-[#DADADA] bg-white">
-
-        <div class="border-b border-[#EBEBEB] px-5 py-4">
-          <h2 class="text-[13px] font-bold uppercase tracking-wide text-gray-900">
-            Filtros
-          </h2>
-          <p class="mt-0.5 text-[12px] text-gray-400">
-            Refina la búsqueda de emergencias.
-          </p>
-        </div>
-
-        <div class="space-y-4 px-5 py-5">
-
-          <div>
-            <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-gray-500">
-              Buscar
-            </label>
-            <input
-              type="text"
-              [(ngModel)]="busqueda"
-              placeholder="Hospital, grupo o zona"
-              class="h-11 w-full rounded-[3px] border border-[#CECECE] bg-[#FAFAFA] px-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-300 focus:border-[#9B1A1A] focus:bg-white focus:ring-[3px] focus:ring-[#9B1A1A]/10"
-            >
-          </div>
-
-          <div>
-            <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-gray-500">
-              Estado
-            </label>
-            <select
-              [(ngModel)]="estadoSeleccionado"
-              class="h-11 w-full rounded-[3px] border border-[#CECECE] bg-[#FAFAFA] px-3 text-sm text-gray-900 outline-none transition focus:border-[#9B1A1A] focus:bg-white focus:ring-[3px] focus:ring-[#9B1A1A]/10"
-            >
-              <option value="TODOS">Todos</option>
-              <option value="PENDIENTE">Pendiente</option>
-              <option value="EN_PROCESO">En proceso</option>
-              <option value="ATENDIDA">Atendida</option>
-              <option value="CANCELADA">Cancelada</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-gray-500">
-              Prioridad
-            </label>
-            <select
-              [(ngModel)]="prioridadSeleccionada"
-              class="h-11 w-full rounded-[3px] border border-[#CECECE] bg-[#FAFAFA] px-3 text-sm text-gray-900 outline-none transition focus:border-[#9B1A1A] focus:bg-white focus:ring-[3px] focus:ring-[#9B1A1A]/10"
-            >
-              <option value="TODAS">Todas</option>
-              <option value="ALTA">Alta</option>
-              <option value="MEDIA">Media</option>
-              <option value="BAJA">Baja</option>
-            </select>
-          </div>
-
-          <button
-            type="button"
-            (click)="limpiarFiltros()"
-            class="h-10 w-full rounded-[3px] border border-[#CECECE] bg-white px-4 text-[12px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
-          >
-            Limpiar filtros
-          </button>
-
-        </div>
-
-      </aside>
-
-      <section class="min-w-0 rounded-[4px] border border-[#DADADA] bg-white">
-
-        <div class="flex flex-col gap-3 border-b border-[#EBEBEB] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 class="text-[14px] font-bold uppercase tracking-wide text-gray-900">
-              Bandeja de emergencias
-            </h1>
-            <p class="mt-0.5 text-[12px] text-gray-400">
-              {{ emergenciasFiltradas.length }} solicitudes encontradas
+            <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B1A1A]">
+              Centro de respuesta
             </p>
           </div>
 
-          <span class="w-fit rounded-[3px] bg-[#FDF2F2] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#9B1A1A]">
-            Datos de prueba
-          </span>
+          <h1 class="mt-1 text-[17px] font-black uppercase tracking-wide text-gray-900 sm:text-[22px]">
+            {{ tituloVistaActual }}
+          </h1>
+
+          <p class="mt-1 max-w-3xl text-[12px] leading-5 text-gray-500 sm:text-[13px]">
+            {{ descripcionVistaActual }}
+          </p>
         </div>
 
-        <div *ngIf="emergenciasFiltradas.length > 0; else sinEmergencias" class="divide-y divide-[#EBEBEB]">
+        <div class="grid grid-cols-4 gap-2 lg:w-[520px]">
 
-          <article
-            *ngFor="let emergencia of emergenciasFiltradas"
-            class="group px-4 py-4 transition hover:bg-[#FAFAFA] sm:px-5"
+          <div class="rounded-[5px] border border-[#EBEBEB] bg-[#FAFAFA] px-2 py-2 text-center">
+            <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
+              Sangre
+            </p>
+            <p class="mt-1 text-[16px] font-black text-[#9B1A1A] sm:text-[20px]">
+              {{ miSangre || 'N/D' }}
+            </p>
+          </div>
+
+          <div class="rounded-[5px] border border-[#EBEBEB] bg-[#FAFAFA] px-2 py-2 text-center">
+            <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
+              Feed
+            </p>
+            <p class="mt-1 text-[16px] font-black text-gray-900 sm:text-[20px]">
+              {{ totalCompatibles }}
+            </p>
+          </div>
+
+          <div class="rounded-[5px] border border-[#EBEBEB] bg-[#FAFAFA] px-2 py-2 text-center">
+            <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
+              Proceso
+            </p>
+            <p class="mt-1 text-[16px] font-black text-amber-600 sm:text-[20px]">
+              {{ totalProceso }}
+            </p>
+          </div>
+
+          <div class="rounded-[5px] border border-[#EBEBEB] bg-[#FAFAFA] px-2 py-2 text-center">
+            <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
+              Alta
+            </p>
+            <p class="mt-1 text-[16px] font-black text-[#9B1A1A] sm:text-[20px]">
+              {{ totalAlta }}
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- TABS -->
+      <div class="mt-3 grid grid-cols-2 gap-2 rounded-[5px] bg-[#F4F4F4] p-1">
+
+        <button
+          type="button"
+          (click)="cambiarVista('COMPATIBLES')"
+          class="h-10 touch-manipulation rounded-[4px] text-[11px] font-bold uppercase tracking-wide transition sm:text-[12px]"
+          [ngClass]="vistaSeleccionada === 'COMPATIBLES'
+            ? 'bg-white text-[#9B1A1A] shadow-sm'
+            : 'bg-transparent text-gray-500 hover:bg-white/60'"
+        >
+          Compatibles
+          <span class="ml-1 rounded-full bg-[#FDF2F2] px-2 py-0.5 text-[10px] text-[#9B1A1A]">
+            {{ totalCompatibles }}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          (click)="cambiarVista('MIS_EMERGENCIAS')"
+          class="h-10 touch-manipulation rounded-[4px] text-[11px] font-bold uppercase tracking-wide transition sm:text-[12px]"
+          [ngClass]="vistaSeleccionada === 'MIS_EMERGENCIAS'
+            ? 'bg-white text-[#9B1A1A] shadow-sm'
+            : 'bg-transparent text-gray-500 hover:bg-white/60'"
+        >
+          Mis emergencias
+          <span class="ml-1 rounded-full bg-[#FDF2F2] px-2 py-0.5 text-[10px] text-[#9B1A1A]">
+            {{ totalMisEmergencias }}
+          </span>
+        </button>
+
+      </div>
+
+    </section>
+
+    <!-- MENSAJES -->
+    <section *ngIf="errorMessage" class="mb-3 rounded-[4px] border border-[#E8BFBF] bg-[#FDF2F2] px-4 py-3">
+      <p class="text-[13px] leading-5 text-[#7A1A1A]">
+        {{ errorMessage }}
+      </p>
+    </section>
+
+    <section *ngIf="successMessage" class="mb-3 rounded-[4px] border border-green-200 bg-green-50 px-4 py-3">
+      <p class="text-[13px] leading-5 text-green-800">
+        {{ successMessage }}
+      </p>
+    </section>
+
+    <!-- FILTROS -->
+    <section class="sticky top-0 z-20 mb-3 rounded-[6px] border border-[#DADADA] bg-white/95 px-3 py-3 shadow-sm backdrop-blur">
+
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_160px_160px_auto_auto]">
+
+        <input
+          type="text"
+          [(ngModel)]="busqueda"
+          placeholder="Buscar paciente, donante, hospital..."
+          class="col-span-2 h-10 rounded-[4px] border border-[#CECECE] bg-[#FAFAFA] px-3 text-[12px] text-gray-900 outline-none transition placeholder:text-gray-300 focus:border-[#9B1A1A] focus:bg-white focus:ring-[2px] focus:ring-[#9B1A1A]/10 sm:col-span-1 sm:text-sm"
+        >
+
+        <select
+          [(ngModel)]="estadoSeleccionado"
+          class="h-10 rounded-[4px] border border-[#CECECE] bg-[#FAFAFA] px-2 text-[12px] text-gray-900 outline-none transition focus:border-[#9B1A1A] focus:bg-white focus:ring-[2px] focus:ring-[#9B1A1A]/10"
+        >
+          <option value="TODOS">Estados</option>
+          <option value="BUSCANDO_DONANTES">Buscando</option>
+          <option value="EN_PROCESO">En proceso</option>
+          <option value="ATENDIDA">Atendida</option>
+          <option value="CANCELADA">Cancelada</option>
+        </select>
+
+        <select
+          [(ngModel)]="prioridadSeleccionada"
+          class="h-10 rounded-[4px] border border-[#CECECE] bg-[#FAFAFA] px-2 text-[12px] text-gray-900 outline-none transition focus:border-[#9B1A1A] focus:bg-white focus:ring-[2px] focus:ring-[#9B1A1A]/10"
+        >
+          <option value="TODAS">Prioridades</option>
+          <option value="ALTA">Alta</option>
+          <option value="MEDIA">Media</option>
+          <option value="BAJA">Baja</option>
+        </select>
+
+        <button
+          type="button"
+          (click)="limpiarFiltros()"
+          [disabled]="!hayFiltrosActivos"
+          class="h-10 touch-manipulation rounded-[4px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Limpiar
+        </button>
+
+        <button
+          type="button"
+          (click)="recargar()"
+          class="h-10 touch-manipulation rounded-[4px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515]"
+        >
+          Recargar
+        </button>
+
+      </div>
+
+    </section>
+
+    <!-- LOADING -->
+    <section *ngIf="isLoading" class="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div
+        *ngFor="let item of [1,2,3,4,5,6]"
+        class="min-h-[155px] animate-pulse rounded-[6px] border border-[#DADADA] bg-white p-3"
+      >
+        <div class="h-3 w-20 rounded bg-gray-200"></div>
+        <div class="mt-4 h-7 w-14 rounded bg-gray-200"></div>
+        <div class="mt-4 h-3 w-full rounded bg-gray-200"></div>
+        <div class="mt-2 h-3 w-2/3 rounded bg-gray-200"></div>
+      </div>
+    </section>
+
+    <!-- FEED -->
+    <section
+      *ngIf="!isLoading && emergenciasFiltradas.length > 0"
+      class="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
+    >
+
+      <article
+        *ngFor="let emergencia of emergenciasFiltradas; trackBy: trackByEmergencia"
+        class="group flex min-h-[185px] flex-col overflow-hidden rounded-[6px] border border-[#DADADA] bg-white shadow-sm transition hover:border-[#9B1A1A] hover:shadow-md sm:min-h-[210px]"
+      >
+
+        <div class="flex items-start justify-between gap-2 border-b border-[#EBEBEB] px-3 py-3">
+
+          <div class="min-w-0">
+            <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400 sm:text-[10px]">
+              #{{ emergencia.nro_emergencia }}
+            </p>
+
+            <h2 class="mt-1 truncate text-[12px] font-black text-gray-900 sm:text-[14px]">
+              {{ emergencia.hospital }}
+            </h2>
+
+            <p class="mt-0.5 truncate text-[10px] text-gray-400 sm:text-[11px]">
+              {{ emergencia.receptor_nombre }}
+            </p>
+          </div>
+
+          <span
+            class="flex-shrink-0 rounded-[3px] px-2 py-1 text-[8px] font-bold uppercase tracking-wide sm:text-[10px]"
+            [ngClass]="clasePrioridad(emergencia.prioridad)"
           >
+            {{ emergencia.prioridad }}
+          </span>
 
-            <div class="grid gap-4 xl:grid-cols-[90px_1fr_150px_130px_110px] xl:items-center">
+        </div>
 
-              <div class="flex items-center justify-between xl:block">
-                <div>
-                  <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
-                    Código
-                  </p>
-                  <p class="mt-1 text-[13px] font-bold text-gray-900">
-                    #{{ emergencia.id }}
-                  </p>
-                </div>
+        <div class="flex flex-grow flex-col px-3 py-3">
 
-                <span
-                  class="rounded-[3px] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide xl:hidden"
-                  [ngClass]="clasePrioridad(emergencia.prioridad)"
-                >
-                  {{ emergencia.prioridad }}
-                </span>
-              </div>
+          <div class="grid grid-cols-[auto_1fr] items-center gap-3">
 
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <h2 class="truncate text-[14px] font-bold text-gray-900">
-                    {{ emergencia.hospital }}
-                  </h2>
-
-                  <span
-                    class="rounded-[3px] border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
-                    [ngClass]="claseEstado(emergencia.estado)"
-                  >
-                    {{ textoEstado(emergencia.estado) }}
-                  </span>
-                </div>
-
-                <p class="mt-1 text-[13px] leading-5 text-gray-500">
-                  {{ emergencia.direccion }}
-                </p>
-
-                <p class="mt-1 text-[11px] uppercase tracking-wide text-gray-400">
-                  Paciente: {{ emergencia.paciente }}
-                </p>
-              </div>
-
-              <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:block">
-                <div>
-                  <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
-                    Sangre
-                  </p>
-                  <p class="mt-1 text-[18px] font-bold text-[#9B1A1A]">
-                    {{ grupoSanguineo(emergencia) }}
-                  </p>
-                </div>
-
-                <div>
-                  <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
-                    Fecha
-                  </p>
-                  <p class="mt-1 text-[13px] font-bold text-gray-900">
-                    {{ formatearFecha(emergencia.fecha) }}
-                  </p>
-                  <p class="text-[12px] text-gray-500">
-                    {{ emergencia.hora }}
-                  </p>
-                </div>
-
-                <div class="hidden sm:block xl:hidden">
-                  <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
-                    Estado
-                  </p>
-                  <p class="mt-1 text-[13px] font-bold text-gray-900">
-                    {{ textoEstado(emergencia.estado) }}
-                  </p>
-                </div>
-              </div>
-
-              <div class="hidden xl:block">
-                <span
-                  class="rounded-[3px] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide"
-                  [ngClass]="clasePrioridad(emergencia.prioridad)"
-                >
-                  {{ emergencia.prioridad }}
-                </span>
-              </div>
-
-              <div class="flex items-center justify-end">
-                <button
-                  type="button"
-                  class="h-9 w-full rounded-[3px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] sm:w-auto"
-                >
-                  Ver detalle
-                </button>
-              </div>
-
+            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-[#FDF2F2] text-[18px] font-black text-[#9B1A1A] sm:h-14 sm:w-14 sm:text-[22px]">
+              {{ grupoSanguineo(emergencia) }}
             </div>
 
-          </article>
+            <div class="min-w-0">
+              <span
+                class="inline-flex rounded-[3px] border px-2 py-1 text-[8px] font-bold uppercase tracking-wide sm:text-[10px]"
+                [ngClass]="claseEstado(emergencia.estado_normalizado)"
+              >
+                {{ textoEstado(emergencia.estado_normalizado) }}
+              </span>
 
-        </div>
+              <p
+                *ngIf="emergencia.mi_rol"
+                class="mt-1 truncate text-[9px] font-bold uppercase tracking-wide text-gray-400 sm:text-[10px]"
+              >
+                {{ textoRol(emergencia.mi_rol) }}
+              </p>
 
-        <ng-template #sinEmergencias>
-          <div class="p-5">
-            <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FDF2F2] px-4 py-3">
-              <h2 class="text-[14px] font-bold text-[#7A1A1A]">
-                No hay emergencias para mostrar
-              </h2>
-              <p class="mt-1 text-[13px] leading-5 text-[#7A1A1A]">
-                Ajusta los filtros o espera a que se registren nuevas solicitudes.
+              <p class="mt-1 truncate text-[10px] font-bold uppercase tracking-wide text-gray-400 sm:text-[11px]">
+                {{ emergencia.fecha }} · {{ emergencia.hora }}
               </p>
             </div>
+
           </div>
-        </ng-template>
 
-      </section>
+          <p class="mt-3 h-9 overflow-hidden text-[10px] leading-[18px] text-gray-500 sm:text-[12px] sm:leading-5">
+            {{ emergencia.diagnostico }}
+          </p>
 
+          <div class="mt-auto grid grid-cols-2 gap-2 border-t border-[#EBEBEB] pt-3">
+
+            <button
+              type="button"
+              (click)="abrirDetalle(emergencia)"
+              class="h-9 touch-manipulation rounded-[4px] border border-[#CECECE] bg-white px-2 text-[10px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] sm:text-[11px]"
+            >
+              Detalle
+            </button>
+
+            <button
+              *ngIf="emergencia.puedeAceptar"
+              type="button"
+              (click)="aceptarEmergencia(emergencia)"
+              [disabled]="emergencia.aceptando"
+              class="h-9 touch-manipulation rounded-[4px] bg-[#9B1A1A] px-2 text-[10px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] disabled:cursor-not-allowed disabled:bg-[#C9A0A0] sm:text-[11px]"
+            >
+              <span *ngIf="!emergencia.aceptando">Aceptar</span>
+              <span *ngIf="emergencia.aceptando">...</span>
+            </button>
+
+            <button
+              *ngIf="!emergencia.puedeAceptar"
+              type="button"
+              (click)="abrirDetalle(emergencia)"
+              class="h-9 touch-manipulation rounded-[4px] bg-[#FAFAFA] px-2 text-[10px] font-bold uppercase tracking-wide text-gray-500 transition hover:bg-[#FDF2F2] hover:text-[#9B1A1A] sm:text-[11px]"
+            >
+              Ver
+            </button>
+
+          </div>
+
+        </div>
+
+      </article>
+
+    </section>
+
+    <!-- EMPTY -->
+    <section
+      *ngIf="!isLoading && emergenciasFiltradas.length === 0"
+      class="rounded-[6px] border border-[#DADADA] bg-white p-5"
+    >
+      <div class="rounded-[4px] border border-[#E8BFBF] bg-[#FDF2F2] px-4 py-4">
+        <h2 class="text-[14px] font-bold text-[#7A1A1A]">
+          No hay emergencias para mostrar
+        </h2>
+
+        <p class="mt-1 text-[13px] leading-5 text-[#7A1A1A]">
+          No se encontraron emergencias con los filtros actuales.
+        </p>
+
+        <div class="mt-4 grid grid-cols-2 gap-2 sm:flex">
+          <button
+            type="button"
+            (click)="limpiarFiltros()"
+            class="h-10 touch-manipulation rounded-[4px] border border-[#E8BFBF] bg-white px-4 text-[11px] font-bold uppercase tracking-wide text-[#9B1A1A]"
+          >
+            Limpiar
+          </button>
+
+          <button
+            type="button"
+            (click)="recargar()"
+            class="h-10 touch-manipulation rounded-[4px] bg-[#9B1A1A] px-4 text-[11px] font-bold uppercase tracking-wide text-white"
+          >
+            Recargar
+          </button>
+        </div>
+      </div>
     </section>
 
     <p class="mt-5 text-center text-[11px] tracking-wide text-gray-400">
@@ -291,3 +384,240 @@
   </div>
 
 </main>
+
+<!-- PANEL DETALLE -->
+<div
+  *ngIf="emergenciaSeleccionada as detalle"
+  class="fixed inset-0 z-[10000]"
+>
+
+  <button
+    type="button"
+    (click)="cerrarDetalle()"
+    class="absolute inset-0 h-full w-full bg-black/35 backdrop-blur-[1px]"
+    aria-label="Cerrar detalle"
+  ></button>
+
+  <aside class="absolute bottom-0 left-0 right-0 max-h-[88dvh] overflow-y-auto rounded-t-[18px] border border-[#DADADA] bg-white shadow-2xl lg:bottom-0 lg:left-auto lg:top-0 lg:h-full lg:max-h-none lg:w-[440px] lg:rounded-l-[18px] lg:rounded-tr-none">
+
+    <div class="sticky top-0 z-10 border-b border-[#EBEBEB] bg-white px-4 py-4">
+
+      <div class="flex items-start justify-between gap-3">
+
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#9B1A1A]">
+            Emergencia #{{ detalle.nro_emergencia }}
+          </p>
+
+          <h2 class="mt-1 text-[16px] font-black uppercase leading-snug text-gray-900">
+            {{ detalle.hospital }}
+          </h2>
+
+          <p class="mt-1 text-[12px] leading-5 text-gray-500">
+            {{ detalle.fecha }} · {{ detalle.hora }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="cerrarDetalle()"
+          class="flex h-9 w-9 flex-shrink-0 touch-manipulation items-center justify-center rounded-full border border-[#CECECE] bg-white text-gray-500 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
+        >
+          ✕
+        </button>
+
+      </div>
+
+    </div>
+
+    <div class="space-y-4 px-4 py-4">
+
+      <section class="grid grid-cols-3 gap-2">
+
+        <div class="rounded-[6px] bg-[#FDF2F2] px-3 py-3 text-center">
+          <p class="text-[9px] font-bold uppercase tracking-wide text-[#7A1A1A]">
+            Sangre
+          </p>
+          <p class="mt-1 text-[26px] font-black text-[#9B1A1A]">
+            {{ grupoSanguineo(detalle) }}
+          </p>
+        </div>
+
+        <div class="rounded-[6px] bg-[#FAFAFA] px-3 py-3 text-center">
+          <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
+            Estado
+          </p>
+          <p class="mt-2 text-[11px] font-bold uppercase text-gray-900">
+            {{ textoEstado(detalle.estado_normalizado) }}
+          </p>
+        </div>
+
+        <div class="rounded-[6px] bg-[#FAFAFA] px-3 py-3 text-center">
+          <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
+            Prioridad
+          </p>
+          <p class="mt-2 text-[11px] font-bold uppercase text-gray-900">
+            {{ detalle.prioridad }}
+          </p>
+        </div>
+
+      </section>
+
+      <!-- PERSONAS -->
+      <section class="grid gap-3">
+
+        <!-- RECEPTOR -->
+        <article class="rounded-[6px] border border-[#EBEBEB] bg-[#FAFAFA] px-4 py-4">
+          <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
+            Receptor
+          </p>
+
+          <h3 class="mt-1 text-[15px] font-black text-gray-900">
+            {{ detalle.receptor_nombre }}
+          </h3>
+
+          <div class="mt-3 grid gap-2">
+
+            <a
+              *ngIf="detalle.receptor_telefono"
+              [href]="'tel:' + detalle.receptor_telefono"
+              class="flex h-10 items-center justify-between rounded-[4px] border border-[#DADADA] bg-white px-3 text-[12px] font-bold text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
+            >
+              <span>Teléfono</span>
+              <span class="truncate pl-3 text-[#9B1A1A]">{{ detalle.receptor_telefono }}</span>
+            </a>
+
+            <a
+              *ngIf="detalle.receptor_correo"
+              [href]="'mailto:' + detalle.receptor_correo"
+              class="flex h-10 items-center justify-between rounded-[4px] border border-[#DADADA] bg-white px-3 text-[12px] font-bold text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
+            >
+              <span>Correo</span>
+              <span class="truncate pl-3 text-[#9B1A1A]">{{ detalle.receptor_correo }}</span>
+            </a>
+
+            <p
+              *ngIf="!tieneContactoReceptor(detalle)"
+              class="rounded-[4px] border border-[#DADADA] bg-white px-3 py-3 text-[12px] text-gray-400"
+            >
+              El receptor no tiene contacto registrado.
+            </p>
+
+          </div>
+        </article>
+
+        <!-- DONADOR -->
+        <article
+          *ngIf="tieneDonador(detalle)"
+          class="rounded-[6px] border border-green-200 bg-green-50 px-4 py-4"
+        >
+          <p class="text-[10px] font-bold uppercase tracking-wide text-green-700">
+            Donador asignado
+          </p>
+
+          <h3 class="mt-1 text-[15px] font-black text-gray-900">
+            {{ detalle.donador_nombre }}
+          </h3>
+
+          <div class="mt-3 grid gap-2">
+
+            <a
+              *ngIf="detalle.donador_telefono"
+              [href]="'tel:' + detalle.donador_telefono"
+              class="flex h-10 items-center justify-between rounded-[4px] border border-green-200 bg-white px-3 text-[12px] font-bold text-gray-700 transition hover:text-green-700"
+            >
+              <span>Teléfono</span>
+              <span class="truncate pl-3 text-green-700">{{ detalle.donador_telefono }}</span>
+            </a>
+
+            <a
+              *ngIf="detalle.donador_correo"
+              [href]="'mailto:' + detalle.donador_correo"
+              class="flex h-10 items-center justify-between rounded-[4px] border border-green-200 bg-white px-3 text-[12px] font-bold text-gray-700 transition hover:text-green-700"
+            >
+              <span>Correo</span>
+              <span class="truncate pl-3 text-green-700">{{ detalle.donador_correo }}</span>
+            </a>
+
+            <p
+              *ngIf="!tieneContactoDonador(detalle)"
+              class="rounded-[4px] border border-green-200 bg-white px-3 py-3 text-[12px] text-gray-400"
+            >
+              El donador no tiene contacto registrado.
+            </p>
+
+          </div>
+        </article>
+
+        <!-- SIN DONADOR -->
+        <article
+          *ngIf="!tieneDonador(detalle)"
+          class="rounded-[6px] border border-[#E8BFBF] bg-[#FDF2F2] px-4 py-4"
+        >
+          <p class="text-[10px] font-bold uppercase tracking-wide text-[#9B1A1A]">
+            Donador asignado
+          </p>
+
+          <p class="mt-2 text-[13px] leading-5 text-[#7A1A1A]">
+            Esta emergencia todavía no tiene un donador asignado.
+          </p>
+        </article>
+
+      </section>
+
+      <section class="rounded-[6px] border border-[#EBEBEB] bg-white px-4 py-4">
+        <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
+          Diagnóstico
+        </p>
+        <p class="mt-2 text-[13px] leading-6 text-gray-600">
+          {{ detalle.diagnostico }}
+        </p>
+      </section>
+
+      <section class="rounded-[6px] border border-[#EBEBEB] bg-white px-4 py-4">
+        <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
+          Dirección / hospital
+        </p>
+        <p class="mt-2 text-[13px] leading-6 text-gray-600">
+          {{ detalle.direccion }}
+        </p>
+      </section>
+
+      <section class="grid grid-cols-2 gap-2 pb-2">
+
+        <button
+          type="button"
+          (click)="verEnMapa(detalle)"
+          [disabled]="!tieneUbicacion(detalle)"
+          class="h-11 touch-manipulation rounded-[4px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Ver mapa
+        </button>
+
+        <button
+          *ngIf="detalle.puedeAceptar"
+          type="button"
+          (click)="aceptarEmergencia(detalle)"
+          [disabled]="detalle.aceptando"
+          class="h-11 touch-manipulation rounded-[4px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] disabled:cursor-not-allowed disabled:bg-[#C9A0A0]"
+        >
+          <span *ngIf="!detalle.aceptando">Aceptar</span>
+          <span *ngIf="detalle.aceptando">Aceptando...</span>
+        </button>
+
+        <button
+          *ngIf="!detalle.puedeAceptar"
+          type="button"
+          (click)="cerrarDetalle()"
+          class="h-11 touch-manipulation rounded-[4px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515]"
+        >
+          Cerrar
+        </button>
+
+      </section>
+
+    </div>
+
+  </aside>
+
+</div>

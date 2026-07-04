@@ -40,7 +40,7 @@
           <button
             type="button"
             (click)="navegarA('/perfil')"
-            class="h-10 rounded-[3px] border border-[#CECECE] bg-white px-4 text-[12px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
+            class="h-10 touch-manipulation rounded-[3px] border border-[#CECECE] bg-white px-4 text-[12px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
           >
             Perfil
           </button>
@@ -48,7 +48,7 @@
           <button
             type="button"
             (click)="cerrarSesion()"
-            class="h-10 rounded-[3px] bg-[#9B1A1A] px-4 text-[12px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] active:scale-[0.99]"
+            class="h-10 touch-manipulation rounded-[3px] bg-[#9B1A1A] px-4 text-[12px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] active:scale-[0.99]"
           >
             Salir
           </button>
@@ -56,6 +56,59 @@
 
       </div>
     </nav>
+
+    <!-- ACCIÓN PRINCIPAL: REGISTRAR EMERGENCIA -->
+    <section class="mb-5 overflow-hidden rounded-[8px] border border-[#DADADA] bg-white shadow-sm">
+
+      <div class="grid gap-0 lg:grid-cols-[1fr_auto]">
+
+        <div class="flex items-start gap-4 px-4 py-4 sm:px-6 sm:py-5">
+
+          <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-[8px] bg-[#FDF2F2] text-[#9B1A1A] sm:h-14 sm:w-14">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01 M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            </svg>
+          </div>
+
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B1A1A]">
+              Acción rápida
+            </p>
+
+            <h1 class="mt-1 text-[17px] font-black uppercase tracking-wide text-gray-900 sm:text-[22px]">
+              Registrar emergencia sanguínea
+            </h1>
+
+            <p class="mt-1 max-w-3xl text-[12px] leading-5 text-gray-500 sm:text-[13px]">
+              Solicita ayuda inmediatamente y notifica a donantes compatibles según tu tipo de sangre.
+            </p>
+          </div>
+
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 border-t border-[#EBEBEB] px-4 py-4 sm:px-6 lg:w-[360px] lg:border-l lg:border-t-0">
+
+          <button
+            type="button"
+            (click)="registrarEmergencia()"
+            class="h-12 touch-manipulation rounded-[5px] bg-[#9B1A1A] px-4 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] active:scale-[0.99] sm:text-[12px]"
+          >
+            Registrar
+          </button>
+
+          <button
+            type="button"
+            (click)="navegarA('/emergencias')"
+            class="h-12 touch-manipulation rounded-[5px] border border-[#CECECE] bg-white px-4 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] active:scale-[0.99] sm:text-[12px]"
+          >
+            Ver feed
+          </button>
+
+        </div>
+
+      </div>
+
+    </section>
 
     <section class="mb-6 hidden overflow-hidden rounded-[4px] border border-[#DADADA] bg-white sm:block">
 
@@ -123,10 +176,11 @@
       class="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
     >
 
-      <article
+      <button
+        type="button"
         *ngFor="let modulo of modulosFiltrados"
         (click)="navegarA(modulo.ruta)"
-        class="group flex min-h-[165px] cursor-pointer flex-col rounded-[4px] border border-[#DADADA] bg-white transition hover:border-[#9B1A1A] hover:shadow-sm sm:min-h-[230px]"
+        class="group flex min-h-[165px] w-full touch-manipulation cursor-pointer flex-col rounded-[4px] border border-[#DADADA] bg-white text-left transition hover:border-[#9B1A1A] hover:shadow-sm active:scale-[0.99] sm:min-h-[230px]"
       >
 
         <div class="flex flex-col gap-2 border-b border-[#EBEBEB] px-3 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-5 sm:py-4">
@@ -162,7 +216,7 @@
           </div>
         </div>
 
-      </article>
+      </button>
 
     </section>
 
