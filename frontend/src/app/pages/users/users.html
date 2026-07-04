@@ -3,60 +3,83 @@
   <div class="mx-auto w-full max-w-7xl">
 
     <!-- HEADER -->
-    <section class="mb-6 overflow-hidden rounded-[4px] border border-[#DADADA] bg-white">
+   <section class="mb-6 overflow-hidden rounded-[4px] border border-[#DADADA] bg-white">
 
-      <div class="bg-[#9B1A1A] px-5 py-5 sm:px-7">
-        <h1 class="text-[15px] font-bold uppercase tracking-wide text-white">
-          Gestión de Usuarios
-        </h1>
-        <p class="mt-0.5 text-[12px] text-white/60">
-          Lista de usuarios registrados en el sistema
-        </p>
-      </div>
+  <div class="bg-[#9B1A1A] px-5 py-5 sm:px-7">
+    <h1 class="text-[15px] font-bold uppercase tracking-wide text-white">
+      Gestión de Usuarios
+    </h1>
+    <p class="mt-0.5 text-[12px] text-white/60">
+      Lista de usuarios registrados en el sistema
+    </p>
+  </div>
 
-      <div class="grid gap-4 px-5 py-5 sm:grid-cols-3 sm:px-7">
+  <!-- ACCIONES -->
+  <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
 
-        <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FAFAFA] px-4 py-3">
-          <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
-            Total usuarios
-          </p>
-          <p class="mt-1 text-[22px] font-bold text-gray-900">
-            {{ usuarios?.length || 0 }}
-          </p>
-        </div>
+    <input
+      type="text"
+      [(ngModel)]="filtro"
+      placeholder="Buscar por nombre o CI..."
+      class="w-full sm:max-w-sm rounded-[4px] border border-[#DADADA] bg-white px-4 py-2 text-sm shadow-sm outline-none focus:border-[#9B1A1A]"
+    />
 
-        <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FAFAFA] px-4 py-3">
-          <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
-            Estado
-          </p>
-          <p class="mt-1 text-[13px] font-bold uppercase text-gray-900">
-            {{ cargando ? 'Cargando' : 'Activo' }}
-          </p>
-        </div>
+   <div class="flex items-center gap-2">
+  
+  <button
+    type="button"
+    (click)="irVolver()"
+    class="h-10 rounded-[3px] bg-[#9B1A1A] px-10 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-[#7A1515]"
+  >
+    Volver
+  </button>
 
-        <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FAFAFA] px-4 py-3">
-          <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
-            Módulo
-          </p>
-          <p class="mt-1 text-[13px] font-bold uppercase text-gray-900">
-            Administración
-          </p>
-        </div>
+  <button
+    type="button"
+    (click)="irRegistrar()"
+    class="h-10 rounded-[3px] bg-[#9B1A1A] px-4 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-[#7A1515]"
+  >
+    + Registrar Usuario
+  </button>
 
-      </div>
+</div>
 
-    </section>
+  </div>
 
-    <!-- 🔎 BUSCADOR (BIEN UBICADO) -->
-    <div class="mb-4 flex justify-end">
-      <input
-        type="text"
-        [(ngModel)]="filtro"
-        placeholder="Buscar por nombre o CI..."
-        class="w-full sm:max-w-sm rounded-[4px] border border-[#DADADA] bg-white px-4 py-2 text-sm shadow-sm outline-none focus:border-[#9B1A1A]"
-      />
+  <!-- ESTADÍSTICAS -->
+  <div class="grid gap-4 px-5 pb-5 sm:grid-cols-3">
+
+    <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FAFAFA] px-4 py-3">
+      <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
+        Total usuarios
+      </p>
+      <p class="mt-1 text-[22px] font-bold text-gray-900">
+        {{ usuarios.length }}
+      </p>
     </div>
 
+    <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FAFAFA] px-4 py-3">
+      <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
+        Estado
+      </p>
+      <p class="mt-1 text-[13px] font-bold uppercase text-gray-900">
+        {{ cargando ? 'Cargando' : 'Activo' }}
+      </p>
+    </div>
+
+    <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FAFAFA] px-4 py-3">
+      <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
+        Módulo
+      </p>
+      <p class="mt-1 text-[13px] font-bold uppercase text-gray-900">
+        Administración
+      </p>
+    </div>
+
+  </div>
+
+</section>
+ 
     <!-- LOADING -->
     <div *ngIf="cargando" class="rounded-[4px] border border-[#DADADA] bg-white p-5">
       <p class="text-sm text-gray-600">Cargando usuarios...</p>
@@ -84,6 +107,7 @@
               <th class="px-5 py-3">CI</th>
               <th class="px-5 py-3">Rol</th>
               <th class="px-5 py-3">Sangre</th>
+              <th class="px-5 py-3">Acciones</th>
             </tr>
           </thead>
 
@@ -112,6 +136,16 @@
               <td class="px-5 py-3 text-sm font-bold text-[#9B1A1A]">
                 {{ u.tipo_sangre }}{{ u.factor_rh }}
               </td>
+
+              <td class="px-5 py-3 text-sm">
+<button
+  type="button"
+  (click)="eliminarUsuario(u.nro_usuario)"
+  class="rounded-[3px] bg-red-600 px-3 py-1 text-[11px] font-bold uppercase text-white hover:bg-red-700 transition"
+>
+  Eliminar
+</button>
+</td>
             </tr>
 
           </tbody>
@@ -123,7 +157,7 @@
 
     <!-- EMPTY STATE -->
     <section
-      *ngIf="!cargando && usuarios && usuarios.length === 0"
+      *ngIf="!cargando && usuarios && usuariosFiltrados.length === 0"
       class="rounded-[4px] border border-[#DADADA] bg-white p-5"
     >
       <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FDF2F2] px-4 py-3">

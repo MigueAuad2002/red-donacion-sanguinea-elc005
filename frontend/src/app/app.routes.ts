@@ -12,6 +12,7 @@ import { UsersComponent } from './pages/users/users';
 import { RegisterComponent } from './pages/register/register';
 import { CompatibilidadSanguineaComponent } from './pages/compatibilidad-sanguinea/compatibilidad-sanguinea';
 import { EmergenciasRegistrarComponent } from './pages/emergencias/emergencias-registrar/emergencias-registrar';
+import { RegistrarAdministrativoComponent } from './pages/registrar-administrativo/registrar-administrativo'; 
 
 //LAYOUTS
 import { PrivateLayoutComponent } from './layouts/private-layout/private-layout';
@@ -19,6 +20,7 @@ import { PrivateLayoutComponent } from './layouts/private-layout/private-layout'
 //GUARDS
 import { publicGuard } from './guards/public-guard';
 import { authGuard } from './guards/auth-guard';
+import { AuditComponent } from './pages/audit/audit';
 
 export const routes: Routes = [
 
@@ -55,6 +57,15 @@ export const routes: Routes = [
         path: 'perfil',
         component: PerfilComponent
       },
+      {
+        path: 'registrar-administrativo',
+        component: RegistrarAdministrativoComponent
+      },
+
+      {
+        path: 'audit',
+        component: AuditComponent
+      },      
       {
         path: 'emergencias',
         component: EmergenciasListaComponent

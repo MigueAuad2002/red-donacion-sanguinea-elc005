@@ -7,7 +7,7 @@ router = APIRouter(tags=["AUDITORIA"])
 
 # 🔹 LISTAR TODOS LOS USUARIOS
 @router.get("/")
-def listar_usuarios():
+def listar_bitacora():
     try:
         return audit_services.listar_bitacora()
     except Exception as e:

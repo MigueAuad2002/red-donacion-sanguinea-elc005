@@ -3,7 +3,7 @@ from app.services import usuario_services
 
 router = APIRouter(tags=["USUARIOS"])
 
-@router.post('/register_usuario')
+@router.post('/registrar_administrativo')
 def crear_usuarios(data: dict = Body(...)):
     if not data:
         raise HTTPException(
@@ -12,7 +12,7 @@ def crear_usuarios(data: dict = Body(...)):
         )
     
     try:
-        result = usuario_services.registrar_usuario(data)
+        result = usuario_services.registrar_administrativo(data)
         return result
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
