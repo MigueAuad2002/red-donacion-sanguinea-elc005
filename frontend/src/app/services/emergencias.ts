@@ -126,6 +126,59 @@ export interface AceptarEmergenciaResponse {
   message: string;
 }
 
+export interface CancelarEmergenciaResponse {
+  success: boolean;
+  message: string;
+}
+
+export interface CompletarEmergenciaRequest {
+  cantidad_lts: number;
+}
+
+export interface CompletarEmergenciaResponse {
+  success: boolean;
+  message: string;
+}
+
+export interface CooldownDonacion {
+  en_cooldown: boolean;
+  ultima_donacion: string | null;
+  fecha_habilitacion: string | null;
+  segundos_restantes: number;
+}
+
+export interface CooldownDonacionResponse {
+  success: boolean;
+  cooldown: CooldownDonacion;
+}
+
+export interface TrackingEmergencia {
+  nro_emergencia: number;
+  prioridad: string;
+  diagnostico: string;
+  nro_estado: number;
+  nombre_estado: string;
+
+  nro_hospital: number;
+  nombre_hospital: string;
+  direccion: string;
+  hospital_latitud: number | string;
+  hospital_longitud: number | string;
+
+  receptor_nombre?: string | null;
+  receptor_telefono?: string | null;
+
+  donador_nombre?: string | null;
+  donador_telefono?: string | null;
+
+  mi_rol: 'SOLICITANTE' | 'DONANTE' | string;
+}
+
+export interface TrackingEmergenciaResponse {
+  success: boolean;
+  tracking: TrackingEmergencia;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -161,6 +214,35 @@ export class EmergenciasService {
     return this.http.put<AceptarEmergenciaResponse>(
       `${this.apiUrl}/${nroEmergencia}/aceptar`,
       {}
+    );
+  }
+
+  cancelarEmergencia(nroEmergencia: number): Observable<CancelarEmergenciaResponse> {
+    return this.http.put<CancelarEmergenciaResponse>(
+      `${this.apiUrl}/${nroEmergencia}/cancelar`,
+      {}
+    );
+  }
+
+  completarEmergencia(
+    nroEmergencia: number,
+    payload: CompletarEmergenciaRequest
+  ): Observable<CompletarEmergenciaResponse> {
+    return this.http.put<CompletarEmergenciaResponse>(
+      `${this.apiUrl}/${nroEmergencia}/completar`,
+      payload
+    );
+  }
+
+  obtenerCooldownDonacion(): Observable<CooldownDonacionResponse> {
+    return this.http.get<CooldownDonacionResponse>(
+      `${this.apiUrl}/cooldown`
+    );
+  }
+
+  obtenerTrackingEmergencia(nroEmergencia: number): Observable<TrackingEmergenciaResponse> {
+    return this.http.get<TrackingEmergenciaResponse>(
+      `${this.apiUrl}/${nroEmergencia}/tracking`
     );
   }
 }

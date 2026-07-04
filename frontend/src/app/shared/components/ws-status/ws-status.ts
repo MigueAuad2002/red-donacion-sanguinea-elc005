@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
 import {
+  ChangeDetectorRef,
   Component,
   HostListener,
+  NgZone,
   OnDestroy,
   OnInit,
   inject
@@ -20,8 +22,11 @@ import { NotificationWsService } from '../../../services/notificaciones-ws';
 export class WsStatusComponent implements OnInit, OnDestroy {
   private notificationWsService = inject(NotificationWsService);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
+  private ngZone = inject(NgZone);
 
   private subscriptions: Subscription[] = [];
+  private destroyed = false;
 
   status = 'DESCONECTADO';
   menuAbierto = false;
@@ -29,7 +34,9 @@ export class WsStatusComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const statusSub = this.notificationWsService.status$.subscribe((status) => {
-      this.status = status;
+      this.aplicarCambioDiferido(() => {
+        this.status = status;
+      });
     });
 
     const notificacionSub = this.notificationWsService.ultimaNotificacion$.subscribe((notificacion) => {
@@ -37,25 +44,31 @@ export class WsStatusComponent implements OnInit, OnDestroy {
         return;
       }
 
-      this.tieneNuevaNotificacion = true;
+      this.aplicarCambioDiferido(() => {
+        this.tieneNuevaNotificacion = true;
+      });
     });
 
     this.subscriptions.push(statusSub, notificacionSub);
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.subscriptions.forEach(sub => sub.unsubscribe());
   }
 
   @HostListener('document:click')
   cerrarMenuDesdeFuera(): void {
-    if (this.menuAbierto) {
-      this.menuAbierto = false;
+    if (!this.menuAbierto) {
+      return;
     }
+
+    this.menuAbierto = false;
   }
 
   toggleMenu(event: MouseEvent): void {
     event.stopPropagation();
+
     this.menuAbierto = !this.menuAbierto;
 
     if (this.menuAbierto) {
@@ -65,13 +78,16 @@ export class WsStatusComponent implements OnInit, OnDestroy {
 
   abrirNotificaciones(event: MouseEvent): void {
     event.stopPropagation();
+
     this.menuAbierto = false;
     this.tieneNuevaNotificacion = false;
+
     this.router.navigate(['/notificaciones']);
   }
 
   reintentarConexion(event: MouseEvent): void {
     event.stopPropagation();
+
     this.notificationWsService.reconnect();
   }
 
@@ -132,5 +148,18 @@ export class WsStatusComponent implements OnInit, OnDestroy {
     }
 
     return 'border-[#E8BFBF] bg-white text-[#9B1A1A] shadow-red-900/10';
+  }
+
+  private aplicarCambioDiferido(callback: () => void): void {
+    setTimeout(() => {
+      if (this.destroyed) {
+        return;
+      }
+
+      this.ngZone.run(() => {
+        callback();
+        this.cdr.detectChanges();
+      });
+    }, 0);
   }
 }

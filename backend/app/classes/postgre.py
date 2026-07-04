@@ -67,3 +67,33 @@ class PostgreSQL():
                 self.conn.rollback()
             print(f'ERROR: {e}, EJECUTANDO ROLLBACK')
             raise
+
+    def registrar_bitacora(self, accion: str, descripcion: str, nro_usuario: int, commit: bool = False):
+        """
+        INSERTA UN REGISTRO DE AUDITORIA EN LA TABLA BITACORA.
+        
+        Parámetros:
+            accion (str): Nombre del evento (Máx 50 caracteres).
+            descripcion (str): Detalle del evento (Máx 100 caracteres).
+            nro_usuario (int): ID del usuario que ejecuta la acción.
+            commit (bool): Si es True, hace el commit inmediatamente. Si es False, 
+                           espera al commit general de la transacción donde se llamó.
+        """
+        if not self.conn or not self.cur:
+            print('NO HAY CONEXIÓN ACTIVA PARA REGISTRAR EN BITÁCORA')
+            return None
+
+        query = f"""
+            INSERT INTO {Config.SCHEMA}.t_bitacora (accion, descripcion, fecha_hora, nro_usuario)
+            VALUES (%s, %s, CURRENT_TIMESTAMP, %s);
+        """
+        params = (str(accion)[:50], str(descripcion)[:100], int(nro_usuario))
+        
+        try:
+            self.cur.execute(query, params)
+            if commit:
+                self.conn.commit()
+            return True
+        except Exception as e:
+            print(f'ADVERTENCIA: No se pudo registrar en bitácora -> {str(e)}')
+            return False
