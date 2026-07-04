@@ -113,6 +113,8 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
   rolUsuario = '';
 
   cantidadLts: number | null = 0.45;
+  readonly DONACION_MIN_LTS = 0.10;
+  readonly DONACION_MAX_LTS = 0.45;
 
   emergenciasCompatibles: EmergenciaVista[] = [];
   misEmergencias: EmergenciaVista[] = [];
@@ -400,6 +402,18 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
 
     if (!cantidad || cantidad <= 0) {
       this.errorMessage = 'Ingresa una cantidad válida de litros extraídos.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    if (cantidad < this.DONACION_MIN_LTS) {
+      this.errorMessage = `La cantidad mínima registrada debe ser ${this.DONACION_MIN_LTS} L.`;
+      this.cdr.detectChanges();
+      return;
+    }
+
+    if (cantidad > this.DONACION_MAX_LTS) {
+      this.errorMessage = `La cantidad máxima permitida por donación es ${this.DONACION_MAX_LTS} L (450 ml).`;
       this.cdr.detectChanges();
       return;
     }
