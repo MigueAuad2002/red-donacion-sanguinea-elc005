@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 #IMPORTAR RUTAS
-from app.routes import main_routes,auth_routes,usuario_routes,profile_routes,notificaciones_routes,emergencias_routes,hospital_routes
+from app.routes import main_routes,audit_routes,auth_routes,usuario_routes,profile_routes,notificaciones_routes,emergencias_routes,hospital_routes
 
 def create_app() -> FastAPI:
     
@@ -28,5 +28,5 @@ def create_app() -> FastAPI:
     app.include_router(notificaciones_routes.router,prefix='/api/notif')
     app.include_router(hospital_routes.router,prefix='/api/hospitales')
     app.include_router(emergencias_routes.router,prefix='/api/emergencias')
-
+    app.include_router(audit_routes.router,prefix='/api/audit')
     return app
