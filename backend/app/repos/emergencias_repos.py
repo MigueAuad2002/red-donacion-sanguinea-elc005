@@ -142,6 +142,10 @@ def obtener_emergencias_personales(nro_usuario: int):
                     u_don.nombre_completo as donador_nombre,
                     u_don.telefono as donador_telefono,
                     u_don.correo as donador_correo,
+                    ts_rec.tipo_sangre as receptor_tipo_sangre,
+                    ts_rec.factor_rh as receptor_factor_rh,
+                    ts_don.tipo_sangre as donador_tipo_sangre,
+                    ts_don.factor_rh as donador_factor_rh,
                    CASE
                        WHEN e.nro_usuario_receptor = %s THEN 'SOLICITANTE'
                        WHEN e.nro_usuario_donador = %s THEN 'DONANTE'
@@ -149,6 +153,8 @@ def obtener_emergencias_personales(nro_usuario: int):
             FROM {Config.SCHEMA}.t_emergencia e
             INNER JOIN {Config.SCHEMA}.t_usuario u_rec ON e.nro_usuario_receptor = u_rec.nro_usuario
             LEFT JOIN {Config.SCHEMA}.t_usuario u_don ON e.nro_usuario_donador=u_don.nro_usuario
+            INNER JOIN {Config.SCHEMA}.t_tipo_sangre ts_rec ON u_rec.id_sangre = ts_rec.id_sangre
+            LEFT JOIN {Config.SCHEMA}.t_tipo_sangre ts_don ON u_don.id_sangre = ts_don.id_sangre
             INNER JOIN {Config.SCHEMA}.t_hospital h ON e.nro_hospital = h.nro_hospital
             INNER JOIN {Config.SCHEMA}.t_estado_emergencia ee ON e.nro_estado = ee.nro_estado
             WHERE e.nro_usuario_receptor = %s OR e.nro_usuario_donador = %s
@@ -228,5 +234,241 @@ def obtener_emergencias_compatibles(tuplas_receptor_compatibles: list, nro_usuar
         
     except Exception as e:
         raise ValueError(f'Error al obtener emergencias compatibles: {str(e)}')
+    finally:
+        db.close_connection()
+
+
+def obtener_evidencias_emergencia(nro_emergencia: int, nro_usuario: int):
+    """
+    Retorna las evidencias de una emergencia.
+    El usuario puede verlas si es receptor o donador de esa emergencia.
+    """
+    db = PostgreSQL()
+
+    try:
+        db.create_connection()
+
+        query = f"""
+            SELECT ev.id_evidencia as nro_evidencia,ev.tipo_archivo,ev.url_archivo,ev.nro_emergencia
+            FROM {Config.SCHEMA}.t_evidencia ev
+            INNER JOIN {Config.SCHEMA}.t_emergencia e ON ev.nro_emergencia = e.nro_emergencia
+            WHERE ev.nro_emergencia = %s
+            AND (e.nro_usuario_receptor = %s OR e.nro_usuario_donador = %s)
+            ORDER BY ev.id_evidencia ASC;
+        """
+
+        params = (nro_emergencia, nro_usuario, nro_usuario)
+
+        resultado = db.execute_query(query, params, fetchall=True)
+
+        if not resultado:
+            return []
+
+        columns = [desc[0] for desc in db.cur.description]
+        return [dict(zip(columns, row)) for row in resultado]
+
+    except Exception as e:
+        raise ValueError(f'Error al obtener evidencias de emergencia: {str(e)}')
+
+    finally:
+        db.close_connection()
+
+def cancelar_emergencia(nro_emergencia: int, nro_usuario_receptor: int):
+    """
+    Cancela una emergencia (Estado 4). Solo el creador de la solicitud puede cancelarla
+    y únicamente si está en estado 1 (Buscando) o 2 (En Proceso).
+    """
+    db = PostgreSQL()
+    try:
+        db.create_connection()
+        query = f"""
+            UPDATE {Config.SCHEMA}.t_emergencia 
+            SET nro_estado = 4 
+            WHERE nro_emergencia = %s 
+              AND nro_usuario_receptor = %s 
+              AND nro_estado IN (1, 2)
+            RETURNING nro_emergencia;
+        """
+        resultado = db.execute_query(query, (nro_emergencia, nro_usuario_receptor), fetchone=True, commit=True)
+        return True if resultado else False
+    except Exception as e:
+        raise ValueError(f'Error al cancelar emergencia: {str(e)}')
+    finally:
+        db.close_connection()
+
+
+def completar_donacion_transaccional(nro_emergencia: int, nro_usuario_donador: int, cantidad_lts: float, nro_hospital: int, id_sangre: int):
+    """
+    TRANSACCIÓN ATÓMICA (ACID):
+    1. Cambia el estado de la emergencia a 3 (COMPLETADA).
+    2. Inserta el historial oficial en t_donaciones.
+    3. Suma los litros extraídos al inventario del hospital en t_banco_sanguineo.
+    """
+    db = PostgreSQL()
+    try:
+        db.create_connection()
+        
+        # 1. Cambiar estado a COMPLETADA
+        q_emergencia = f"""
+            UPDATE {Config.SCHEMA}.t_emergencia 
+            SET nro_estado = 3 
+            WHERE nro_emergencia = %s AND nro_estado = 2
+            RETURNING nro_emergencia;
+        """
+        res_em = db.execute_query(q_emergencia, (nro_emergencia,), fetchone=True, commit=False)
+        if not res_em:
+            db.conn.rollback()
+            return False
+
+        # 2. Registrar en t_donaciones (Auditoría)
+        q_donacion = f"""
+            INSERT INTO {Config.SCHEMA}.t_donaciones 
+            (operacion, cantidad_lts, fecha_hora, nro_usuario, nro_emergencia)
+            VALUES ('DONACION_EMERGENCIA', %s, CURRENT_TIMESTAMP, %s, %s);
+        """
+        db.execute_query(q_donacion, (cantidad_lts, nro_usuario_donador, nro_emergencia), commit=False)
+
+        # 3. Impactar el inventario del banco de sangre
+        q_inventario = f"""
+            UPDATE {Config.SCHEMA}.t_banco_sanguineo 
+            SET cant_lts_disponible = cant_lts_disponible + %s 
+            WHERE nro_hospital = %s AND id_sangre = %s;
+        """
+        db.execute_query(q_inventario, (cantidad_lts, nro_hospital, id_sangre), commit=False)
+
+        # Confirmar todos los cambios si no hubo errores
+        db.conn.commit()
+        return True
+
+    except Exception as e:
+        db.conn.rollback()
+        raise ValueError(f'Error en transacción de donación: {str(e)}')
+    finally:
+        db.close_connection()
+
+def obtener_estado_cooldown(nro_usuario: int):
+    """
+    Verifica si el usuario está en cooldown de donación.
+    Retorna fechas y segundos restantes para mostrar un reloj en frontend.
+    """
+    db = PostgreSQL()
+
+    try:
+        db.create_connection()
+
+        query = f"""
+            SELECT 
+                TO_CHAR(MAX(fecha_hora), 'YYYY-MM-DD HH24:MI:SS') as ultima_donacion,
+                TO_CHAR(MAX(fecha_hora) + INTERVAL '2 months', 'YYYY-MM-DD HH24:MI:SS') as fecha_habilitacion,
+                (CURRENT_TIMESTAMP < MAX(fecha_hora) + INTERVAL '2 months') as en_cooldown,
+                GREATEST(
+                    0,
+                    EXTRACT(EPOCH FROM ((MAX(fecha_hora) + INTERVAL '2 months') - CURRENT_TIMESTAMP))
+                )::INT as segundos_restantes
+            FROM {Config.SCHEMA}.t_donaciones
+            WHERE nro_usuario = %s;
+        """
+
+        resultado = db.execute_query(query, (nro_usuario,), fetchone=True)
+
+        if not resultado or not resultado[0]:
+            return {
+                "en_cooldown": False,
+                "ultima_donacion": None,
+                "fecha_habilitacion": None,
+                "segundos_restantes": 0
+            }
+
+        return {
+            "ultima_donacion": resultado[0],
+            "fecha_habilitacion": resultado[1],
+            "en_cooldown": bool(resultado[2]),
+            "segundos_restantes": int(resultado[3] or 0)
+        }
+
+    except Exception as e:
+        raise ValueError(f'Error al verificar el cooldown biológico: {str(e)}')
+
+    finally:
+        db.close_connection()
+
+def obtener_tracking_emergencia(nro_emergencia: int, nro_usuario: int):
+    """
+    Retorna los datos necesarios para trazar la ruta del usuario hacia el hospital destino.
+    Solo puede verlo el receptor o el donador asignado.
+    """
+    db = PostgreSQL()
+
+    try:
+        db.create_connection()
+
+        query = f"""
+            SELECT 
+                e.nro_emergencia,
+                e.prioridad,
+                e.diagnostico,
+                e.nro_estado,
+                ee.nombre_estado,
+
+                h.nro_hospital,
+                h.nombre_hospital,
+                h.direccion,
+                h.latitud as hospital_latitud,
+                h.longitud as hospital_longitud,
+
+                e.nro_usuario_receptor,
+                e.nro_usuario_donador,
+
+                u_rec.nombre_completo as receptor_nombre,
+                u_rec.telefono as receptor_telefono,
+
+                u_don.nombre_completo as donador_nombre,
+                u_don.telefono as donador_telefono,
+
+                CASE
+                    WHEN e.nro_usuario_receptor = %s THEN 'SOLICITANTE'
+                    WHEN e.nro_usuario_donador = %s THEN 'DONANTE'
+                END as mi_rol
+
+            FROM {Config.SCHEMA}.t_emergencia e
+
+            INNER JOIN {Config.SCHEMA}.t_hospital h 
+                ON e.nro_hospital = h.nro_hospital
+
+            INNER JOIN {Config.SCHEMA}.t_estado_emergencia ee 
+                ON e.nro_estado = ee.nro_estado
+
+            INNER JOIN {Config.SCHEMA}.t_usuario u_rec 
+                ON e.nro_usuario_receptor = u_rec.nro_usuario
+
+            LEFT JOIN {Config.SCHEMA}.t_usuario u_don 
+                ON e.nro_usuario_donador = u_don.nro_usuario
+
+            WHERE e.nro_emergencia = %s
+              AND (
+                    e.nro_usuario_receptor = %s
+                    OR e.nro_usuario_donador = %s
+                  );
+        """
+
+        params = (
+            nro_usuario,
+            nro_usuario,
+            nro_emergencia,
+            nro_usuario,
+            nro_usuario
+        )
+
+        resultado = db.execute_query(query, params, fetchone=True)
+
+        if not resultado:
+            return None
+
+        columns = [desc[0] for desc in db.cur.description]
+        return dict(zip(columns, resultado))
+
+    except Exception as e:
+        raise ValueError(f'Error al obtener tracking de emergencia: {str(e)}')
+
     finally:
         db.close_connection()

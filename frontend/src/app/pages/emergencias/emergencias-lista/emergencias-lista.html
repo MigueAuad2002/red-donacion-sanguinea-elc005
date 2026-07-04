@@ -36,13 +36,6 @@
           <span class="hidden sm:inline">Registrar</span>
         </button>
 
-        <button
-          type="button"
-          (click)="irMapa()"
-          class="h-10 touch-manipulation rounded-[3px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] sm:px-4 sm:text-[12px]"
-        >
-          Mapa
-        </button>
 
         <button
           type="button"
@@ -55,7 +48,7 @@
 
     </nav>
 
-    <!-- DASHBOARD LIMPIO -->
+    <!-- DASHBOARD -->
     <section class="mb-3 rounded-[6px] border border-[#DADADA] bg-white p-3 shadow-sm sm:mb-4 sm:p-4">
 
       <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -150,6 +143,86 @@
             {{ totalMisEmergencias }}
           </span>
         </button>
+
+      </div>
+
+    </section>
+
+    <!-- COOLDOWN DONACION -->
+    <section
+      *ngIf="vistaSeleccionada === 'COMPATIBLES'"
+      class="mb-3 overflow-hidden rounded-[6px] border bg-white shadow-sm"
+      [ngClass]="cooldownActivo ? 'border-[#E8BFBF]' : 'border-green-200'"
+    >
+
+      <div
+        class="grid gap-0 lg:grid-cols-[1fr_auto]"
+        [ngClass]="cooldownActivo ? 'bg-[#FDF2F2]' : 'bg-green-50'"
+      >
+
+        <div class="flex items-start gap-4 px-4 py-4">
+
+          <div
+            class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-[8px]"
+            [ngClass]="cooldownActivo ? 'bg-white text-[#9B1A1A]' : 'bg-white text-green-700'"
+          >
+            <svg *ngIf="cooldownActivo" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0z"/>
+            </svg>
+
+            <svg *ngIf="!cooldownActivo" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/>
+            </svg>
+          </div>
+
+          <div class="min-w-0">
+            <p
+              class="text-[10px] font-bold uppercase tracking-[0.18em]"
+              [ngClass]="cooldownActivo ? 'text-[#9B1A1A]' : 'text-green-700'"
+            >
+              Estado de donación
+            </p>
+
+            <h2 class="mt-1 text-[17px] font-black uppercase tracking-wide text-gray-900 sm:text-[20px]">
+              <span *ngIf="isLoadingCooldown">Consultando cooldown...</span>
+              <span *ngIf="!isLoadingCooldown && cooldownActivo">Candado biológico activo</span>
+              <span *ngIf="!isLoadingCooldown && !cooldownActivo">Disponible para donar</span>
+            </h2>
+
+            <p *ngIf="cooldownActivo" class="mt-1 text-[12px] leading-5 text-[#7A1A1A] sm:text-[13px]">
+              Tu última donación fue el {{ ultimaDonacionTexto }}. Podrás volver a donar el {{ fechaHabilitacionTexto }}.
+            </p>
+
+            <p *ngIf="!cooldownActivo && !isLoadingCooldown" class="mt-1 text-[12px] leading-5 text-green-800 sm:text-[13px]">
+              Puedes aceptar emergencias compatibles.
+            </p>
+
+            <p *ngIf="errorCooldown" class="mt-1 text-[12px] leading-5 text-[#7A1A1A]">
+              {{ errorCooldown }}
+            </p>
+          </div>
+
+        </div>
+
+        <div class="border-t border-white/70 px-4 py-4 lg:w-[360px] lg:border-l lg:border-t-0">
+
+          <div class="rounded-[6px] bg-white px-4 py-3 text-center shadow-sm">
+            <p
+              class="text-[10px] font-bold uppercase tracking-wide"
+              [ngClass]="cooldownActivo ? 'text-[#9B1A1A]' : 'text-green-700'"
+            >
+              {{ cooldownActivo ? 'Tiempo restante' : 'Estado' }}
+            </p>
+
+            <p
+              class="mt-1 font-black tracking-wide"
+              [ngClass]="cooldownActivo ? 'text-[20px] text-[#9B1A1A]' : 'text-[18px] text-green-700'"
+            >
+              {{ cooldownActivo ? tiempoCooldownTexto : 'Activo' }}
+            </p>
+          </div>
+
+        </div>
 
       </div>
 
@@ -305,6 +378,15 @@
             {{ emergencia.diagnostico }}
           </p>
 
+          <div
+            *ngIf="emergencia.puedeAceptar && cooldownActivo"
+            class="mt-2 rounded-[4px] bg-[#FDF2F2] px-2 py-2"
+          >
+            <p class="text-[9px] font-bold uppercase tracking-wide text-[#9B1A1A]">
+              Cooldown: {{ tiempoCooldownTexto }}
+            </p>
+          </div>
+
           <div class="mt-auto grid grid-cols-2 gap-2 border-t border-[#EBEBEB] pt-3">
 
             <button
@@ -319,11 +401,12 @@
               *ngIf="emergencia.puedeAceptar"
               type="button"
               (click)="aceptarEmergencia(emergencia)"
-              [disabled]="emergencia.aceptando"
+              [disabled]="emergencia.aceptando || cooldownActivo"
               class="h-9 touch-manipulation rounded-[4px] bg-[#9B1A1A] px-2 text-[10px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] disabled:cursor-not-allowed disabled:bg-[#C9A0A0] sm:text-[11px]"
             >
-              <span *ngIf="!emergencia.aceptando">Aceptar</span>
+              <span *ngIf="!emergencia.aceptando && !cooldownActivo">Aceptar</span>
               <span *ngIf="emergencia.aceptando">...</span>
+              <span *ngIf="!emergencia.aceptando && cooldownActivo">Bloqueado</span>
             </button>
 
             <button
@@ -398,8 +481,9 @@
     aria-label="Cerrar detalle"
   ></button>
 
-  <aside class="absolute bottom-0 left-0 right-0 max-h-[88dvh] overflow-y-auto rounded-t-[18px] border border-[#DADADA] bg-white shadow-2xl lg:bottom-0 lg:left-auto lg:top-0 lg:h-full lg:max-h-none lg:w-[440px] lg:rounded-l-[18px] lg:rounded-tr-none">
+  <aside class="absolute bottom-0 left-0 right-0 max-h-[88dvh] overflow-y-auto rounded-t-[18px] border border-[#DADADA] bg-white shadow-2xl lg:bottom-0 lg:left-auto lg:top-0 lg:h-full lg:max-h-none lg:w-[460px] lg:rounded-l-[18px] lg:rounded-tr-none">
 
+    <!-- HEADER DETALLE -->
     <div class="sticky top-0 z-10 border-b border-[#EBEBEB] bg-white px-4 py-4">
 
       <div class="flex items-start justify-between gap-3">
@@ -432,6 +516,7 @@
 
     <div class="space-y-4 px-4 py-4">
 
+      <!-- RESUMEN -->
       <section class="grid grid-cols-3 gap-2">
 
         <div class="rounded-[6px] bg-[#FDF2F2] px-3 py-3 text-center">
@@ -461,6 +546,24 @@
           </p>
         </div>
 
+      </section>
+
+      <!-- ALERTA COOLDOWN EN DETALLE -->
+      <section
+        *ngIf="detalle.puedeAceptar && cooldownActivo"
+        class="rounded-[6px] border border-[#E8BFBF] bg-[#FDF2F2] px-4 py-4"
+      >
+        <p class="text-[10px] font-bold uppercase tracking-wide text-[#9B1A1A]">
+          Candado biológico activo
+        </p>
+
+        <h3 class="mt-1 text-[18px] font-black text-[#9B1A1A]">
+          {{ tiempoCooldownTexto }}
+        </h3>
+
+        <p class="mt-1 text-[12px] leading-5 text-[#7A1A1A]">
+          Podrás volver a donar el {{ fechaHabilitacionTexto }}.
+        </p>
       </section>
 
       <!-- PERSONAS -->
@@ -565,6 +668,7 @@
 
       </section>
 
+      <!-- DIAGNOSTICO -->
       <section class="rounded-[6px] border border-[#EBEBEB] bg-white px-4 py-4">
         <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
           Diagnóstico
@@ -574,6 +678,97 @@
         </p>
       </section>
 
+      <!-- EVIDENCIAS -->
+      <section class="rounded-[6px] border border-[#EBEBEB] bg-white px-4 py-4">
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
+              Evidencias
+            </p>
+
+            <h3 class="mt-1 text-[15px] font-black text-gray-900">
+              Archivos adjuntos
+            </h3>
+          </div>
+
+          <span class="rounded-full bg-[#FDF2F2] px-3 py-1 text-[10px] font-bold text-[#9B1A1A]">
+            {{ evidenciasDetalle.length }}
+          </span>
+        </div>
+
+        <div *ngIf="isLoadingEvidencias" class="mt-3 grid grid-cols-3 gap-2">
+          <div
+            *ngFor="let item of [1,2,3]"
+            class="h-24 animate-pulse rounded-[5px] bg-gray-200"
+          ></div>
+        </div>
+
+        <div
+          *ngIf="!isLoadingEvidencias && errorEvidencias"
+          class="mt-3 rounded-[4px] border border-[#E8BFBF] bg-[#FDF2F2] px-3 py-3"
+        >
+          <p class="text-[12px] text-[#7A1A1A]">
+            {{ errorEvidencias }}
+          </p>
+        </div>
+
+        <div
+          *ngIf="!isLoadingEvidencias && !errorEvidencias && evidenciasDetalle.length === 0"
+          class="mt-3 rounded-[4px] border border-[#DADADA] bg-[#FAFAFA] px-3 py-3"
+        >
+          <p class="text-[12px] text-gray-400">
+            Esta emergencia no tiene evidencias adjuntas.
+          </p>
+        </div>
+
+        <div
+          *ngIf="!isLoadingEvidencias && evidenciasDetalle.length > 0"
+          class="mt-3 grid grid-cols-3 gap-2"
+        >
+
+          <button
+            type="button"
+            *ngFor="let evidencia of evidenciasDetalle; trackBy: trackByEvidencia"
+            (click)="abrirEvidencia(evidencia)"
+            class="group overflow-hidden rounded-[5px] border border-[#DADADA] bg-[#FAFAFA] text-left transition hover:border-[#9B1A1A]"
+          >
+            <img
+              *ngIf="esImagen(evidencia)"
+              [src]="obtenerSrcEvidencia(evidencia)"
+              alt="Evidencia de emergencia"
+              class="h-24 w-full object-cover transition group-hover:scale-[1.03]"
+            >
+
+            <video
+              *ngIf="esVideo(evidencia)"
+              [src]="obtenerSrcEvidencia(evidencia)"
+              class="h-24 w-full bg-black object-cover"
+              muted
+              playsinline
+            ></video>
+
+            <div
+              *ngIf="!esImagen(evidencia) && !esVideo(evidencia)"
+              class="flex h-24 items-center justify-center bg-[#FAFAFA] px-2 text-center"
+            >
+              <span class="text-[10px] font-bold uppercase text-gray-400">
+                Archivo
+              </span>
+            </div>
+
+            <div class="px-2 py-2">
+              <p class="truncate text-[9px] font-bold uppercase tracking-wide text-gray-400">
+                {{ evidencia.tipo_archivo || 'Archivo' }}
+              </p>
+            </div>
+          </button>
+
+        </div>
+
+      </section>
+
+      <!-- DIRECCION -->
       <section class="rounded-[6px] border border-[#EBEBEB] bg-white px-4 py-4">
         <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
           Dirección / hospital
@@ -583,12 +778,60 @@
         </p>
       </section>
 
+      <!-- ACCIONES DE ESTADO -->
+      <section
+        *ngIf="puedeCancelar(detalle) || puedeCompletar(detalle)"
+        class="rounded-[6px] border border-[#DADADA] bg-[#FAFAFA] px-4 py-4"
+      >
+        <p class="text-[10px] font-bold uppercase tracking-wide text-[#9B1A1A]">
+          Acciones de emergencia
+        </p>
+
+        <div *ngIf="puedeCompletar(detalle)" class="mt-3 rounded-[5px] border border-green-200 bg-green-50 px-3 py-3">
+          <label class="block">
+            <span class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-green-700">
+              Cantidad extraída en litros
+            </span>
+
+            <input
+              type="number"
+              min="0.1"
+              step="0.01"
+              [(ngModel)]="cantidadLts"
+              class="h-10 w-full rounded-[4px] border border-green-200 bg-white px-3 text-[13px] font-bold text-gray-900 outline-none focus:border-green-600"
+            >
+          </label>
+
+          <button
+            type="button"
+            (click)="completarEmergenciaAccion(detalle)"
+            [disabled]="isProcesandoAccion || !cantidadLts || cantidadLts <= 0"
+            class="mt-3 h-10 w-full touch-manipulation rounded-[4px] bg-green-700 px-3 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <span *ngIf="!isProcesandoAccion">Completar donación</span>
+            <span *ngIf="isProcesandoAccion">Procesando...</span>
+          </button>
+        </div>
+
+        <button
+          *ngIf="puedeCancelar(detalle)"
+          type="button"
+          (click)="cancelarEmergenciaAccion(detalle)"
+          [disabled]="isProcesandoAccion"
+          class="mt-3 h-10 w-full touch-manipulation rounded-[4px] border border-[#E8BFBF] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-[#9B1A1A] transition hover:bg-[#FDF2F2] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <span *ngIf="!isProcesandoAccion">Cancelar emergencia</span>
+          <span *ngIf="isProcesandoAccion">Procesando...</span>
+        </button>
+
+      </section>
+
+      <!-- ACCIONES GENERALES -->
       <section class="grid grid-cols-2 gap-2 pb-2">
 
         <button
           type="button"
           (click)="verEnMapa(detalle)"
-          [disabled]="!tieneUbicacion(detalle)"
           class="h-11 touch-manipulation rounded-[4px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] disabled:cursor-not-allowed disabled:opacity-50"
         >
           Ver mapa
@@ -598,11 +841,12 @@
           *ngIf="detalle.puedeAceptar"
           type="button"
           (click)="aceptarEmergencia(detalle)"
-          [disabled]="detalle.aceptando"
+          [disabled]="detalle.aceptando || cooldownActivo"
           class="h-11 touch-manipulation rounded-[4px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] disabled:cursor-not-allowed disabled:bg-[#C9A0A0]"
         >
-          <span *ngIf="!detalle.aceptando">Aceptar</span>
+          <span *ngIf="!detalle.aceptando && !cooldownActivo">Aceptar</span>
           <span *ngIf="detalle.aceptando">Aceptando...</span>
+          <span *ngIf="!detalle.aceptando && cooldownActivo">Bloqueado</span>
         </button>
 
         <button
@@ -619,5 +863,47 @@
     </div>
 
   </aside>
+
+</div>
+
+<!-- MODAL EVIDENCIA -->
+<div
+  *ngIf="evidenciaSeleccionada as evidenciaModal"
+  class="fixed inset-0 z-[11000] flex items-center justify-center bg-black/80 px-4 py-4"
+>
+
+  <button
+    type="button"
+    (click)="cerrarEvidencia()"
+    class="absolute inset-0 h-full w-full"
+    aria-label="Cerrar evidencia"
+  ></button>
+
+  <div class="relative z-10 w-full max-w-3xl overflow-hidden rounded-[8px] bg-white p-2 shadow-2xl">
+
+    <button
+      type="button"
+      (click)="cerrarEvidencia()"
+      class="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-[14px] font-bold text-white"
+    >
+      ✕
+    </button>
+
+    <img
+      *ngIf="esImagenModal(evidenciaModal)"
+      [src]="evidenciaModal.src"
+      alt="Evidencia ampliada"
+      class="max-h-[82dvh] w-full rounded-[6px] object-contain"
+    >
+
+    <video
+      *ngIf="esVideoModal(evidenciaModal)"
+      [src]="evidenciaModal.src"
+      class="max-h-[82dvh] w-full rounded-[6px] bg-black object-contain"
+      controls
+      playsinline
+    ></video>
+
+  </div>
 
 </div>
