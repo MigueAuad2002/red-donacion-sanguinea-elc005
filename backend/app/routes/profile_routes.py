@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Body, HTTPException, Depends
-from app.services import profile_services
+from app.services import profile_services, audit_services
 from app.utils.security import verificar_token
 
 router = APIRouter(tags=['PERFIL'])
@@ -16,6 +16,15 @@ def get_perfil(payload: dict = Depends(verificar_token)):
 
     try:
         result = profile_services.obtener_perfil_usuario(nro_usuario)
+        
+        # AUDITORÍA DE LECTURA: El usuario consulta su información clínica/personal
+        if result.get("success"):
+            audit_services.log_auditoria(
+                accion="CONSULTA_PERFIL",
+                descripcion="Acceso a la vista de perfil e historial personal",
+                nro_usuario=nro_usuario
+            )
+            
         return result
         
     except ValueError as e:
@@ -44,8 +53,16 @@ def update_perfil(
         )
         
     try:
-        
         result = profile_services.actualizar_perfil_usuario(nro_usuario, data)
+        
+        # AUDITORÍA CRÍTICA: Modificación de datos personales o contacto
+        if result.get("success"):
+            audit_services.log_auditoria(
+                accion="ACTUALIZAR_PERFIL",
+                descripcion="Modificación de datos personales en el sistema",
+                nro_usuario=nro_usuario
+            )
+            
         return result
         
     except ValueError as e:
