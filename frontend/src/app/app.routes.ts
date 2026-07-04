@@ -11,6 +11,7 @@ import { HospitalesComponent } from './pages/hospitales/hospitales';
 import { UsersComponent } from './pages/users/users';
 import { RegisterComponent } from './pages/register/register';
 import { CompatibilidadSanguineaComponent } from './pages/compatibilidad-sanguinea/compatibilidad-sanguinea';
+import { EmergenciasRegistrarComponent } from './pages/emergencias/emergencias-registrar/emergencias-registrar';
 
 //LAYOUTS
 import { PrivateLayoutComponent } from './layouts/private-layout/private-layout';
@@ -61,6 +62,10 @@ export const routes: Routes = [
       {
         path: 'emergencias/mapa',
         component: EmergenciasMapaComponent
+      },
+      {
+        path: 'emergencias/registrar',
+        component: EmergenciasRegistrarComponent
       },
       {
         path: 'notificaciones',

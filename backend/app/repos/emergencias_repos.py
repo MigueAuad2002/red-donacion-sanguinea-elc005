@@ -136,11 +136,19 @@ def obtener_emergencias_personales(nro_usuario: int):
                    TO_CHAR(e.fecha_inicio, 'YYYY-MM-DD HH24:MI:SS') as fecha_inicio,
                    h.nombre_hospital,
                    ee.nombre_estado, ee.nro_estado,
+                    u_rec.nombre_completo as receptor_nombre,
+                    u_rec.telefono as receptor_telefono,
+                    u_rec.correo as receptor_correo,
+                    u_don.nombre_completo as donador_nombre,
+                    u_don.telefono as donador_telefono,
+                    u_don.correo as donador_correo,
                    CASE
                        WHEN e.nro_usuario_receptor = %s THEN 'SOLICITANTE'
                        WHEN e.nro_usuario_donador = %s THEN 'DONANTE'
                    END as mi_rol
             FROM {Config.SCHEMA}.t_emergencia e
+            INNER JOIN {Config.SCHEMA}.t_usuario u_rec ON e.nro_usuario_receptor = u_rec.nro_usuario
+            LEFT JOIN {Config.SCHEMA}.t_usuario u_don ON e.nro_usuario_donador=u_don.nro_usuario
             INNER JOIN {Config.SCHEMA}.t_hospital h ON e.nro_hospital = h.nro_hospital
             INNER JOIN {Config.SCHEMA}.t_estado_emergencia ee ON e.nro_estado = ee.nro_estado
             WHERE e.nro_usuario_receptor = %s OR e.nro_usuario_donador = %s
@@ -199,7 +207,10 @@ def obtener_emergencias_compatibles(tuplas_receptor_compatibles: list, nro_usuar
             SELECT e.nro_emergencia, e.latitud, e.longitud, e.prioridad, e.diagnostico,
                    TO_CHAR(e.fecha_inicio, 'YYYY-MM-DD HH24:MI:SS') as fecha_inicio,
                    h.nombre_hospital, h.direccion,
-                   ts.tipo_sangre as sangre_receptor, ts.factor_rh as rh_receptor
+                   ts.tipo_sangre as sangre_receptor, ts.factor_rh as rh_receptor,
+                   u.nombre_completo as receptor_nombre,
+                   u.telefono as receptor_telefono,
+                   u.correo as receptor_correo
             FROM {Config.SCHEMA}.t_emergencia e
             INNER JOIN {Config.SCHEMA}.t_hospital h ON e.nro_hospital = h.nro_hospital
             INNER JOIN {Config.SCHEMA}.t_usuario u ON e.nro_usuario_receptor = u.nro_usuario
