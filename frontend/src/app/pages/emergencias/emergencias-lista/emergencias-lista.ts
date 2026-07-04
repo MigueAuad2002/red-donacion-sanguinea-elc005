@@ -7,7 +7,8 @@ import { finalize } from 'rxjs';
 import {
   EmergenciasService,
   EmergenciaCompatible,
-  MiEmergencia
+  MiEmergencia,
+  EvidenciaEmergencia
 } from '../../../services/emergencias';
 
 type VistaEmergencias = 'COMPATIBLES' | 'MIS_EMERGENCIAS';
@@ -80,6 +81,11 @@ export class EmergenciasListaComponent implements OnInit {
 
   emergenciaSeleccionada: EmergenciaVista | null = null;
 
+  evidenciasDetalle: EvidenciaEmergencia[] = [];
+  isLoadingEvidencias = false;
+  errorEvidencias = '';
+  evidenciaSeleccionada: string | null = null;
+
   ngOnInit(): void {
     this.cargarDatos();
   }
@@ -137,6 +143,20 @@ export class EmergenciasListaComponent implements OnInit {
           });
         }
       });
+  }
+
+  private construirGrupoSanguineo(
+    tipo: string | null | undefined,
+    rh: string | null | undefined
+  ): string {
+    const tipoNormalizado = String(tipo || '').trim().toUpperCase();
+    const rhNormalizado = String(rh || '').trim();
+
+    if (!tipoNormalizado || !rhNormalizado) {
+      return 'N/D';
+    }
+
+    return `${tipoNormalizado}${rhNormalizado}`;
   }
 
   cargarMisEmergencias(): void {
@@ -244,6 +264,11 @@ export class EmergenciasListaComponent implements OnInit {
     this.emergenciaSeleccionada = emergencia;
     this.errorMessage = '';
     this.successMessage = '';
+    this.evidenciasDetalle = [];
+    this.errorEvidencias = '';
+
+    this.cargarEvidencias(emergencia.nro_emergencia);
+
     this.cdr.detectChanges();
   }
 
@@ -297,6 +322,86 @@ export class EmergenciasListaComponent implements OnInit {
 
   get totalCompatibles(): number {
     return this.emergenciasCompatibles.length;
+  }
+
+  cargarEvidencias(nroEmergencia: number): void {
+    this.isLoadingEvidencias = true;
+    this.errorEvidencias = '';
+    this.cdr.detectChanges();
+
+    this.emergenciasService.obtenerEvidenciasEmergencia(nroEmergencia)
+      .pipe(
+        finalize(() => {
+          this.ngZone.run(() => {
+            this.isLoadingEvidencias = false;
+            this.cdr.detectChanges();
+          });
+        })
+      )
+      .subscribe({
+        next: (res) => {
+          this.ngZone.run(() => {
+            if (!res || res.success !== true) {
+              this.evidenciasDetalle = [];
+              this.errorEvidencias = 'No se pudieron cargar las evidencias.';
+              this.cdr.detectChanges();
+              return;
+            }
+
+            this.evidenciasDetalle = res.evidencias || [];
+            this.cdr.detectChanges();
+          });
+        },
+        error: (err) => {
+          this.ngZone.run(() => {
+            console.error('Error cargando evidencias:', err);
+            this.evidenciasDetalle = [];
+            this.errorEvidencias = err.error?.detail || 'Error al cargar evidencias.';
+            this.cdr.detectChanges();
+          });
+        }
+      });
+  }
+
+  obtenerSrcEvidencia(evidencia: EvidenciaEmergencia): string {
+    const archivo = String(evidencia.url_archivo || '').trim();
+    const tipo = evidencia.tipo_archivo || 'image/jpeg';
+
+    if (!archivo) {
+      return '';
+    }
+
+    if (archivo.startsWith('data:')) {
+      return archivo;
+    }
+
+    if (archivo.startsWith('http://') || archivo.startsWith('https://')) {
+      return archivo;
+    }
+
+    return `data:${tipo};base64,${archivo}`;
+  }
+
+  esImagen(evidencia: EvidenciaEmergencia): boolean {
+    return String(evidencia.tipo_archivo || '').startsWith('image/');
+  }
+
+  abrirEvidencia(src: string): void {
+    this.evidenciaSeleccionada = src;
+    this.cdr.detectChanges();
+  }
+
+  cerrarEvidencia(): void {
+    this.evidenciaSeleccionada = null;
+    this.cdr.detectChanges();
+  }
+
+  esVideo(evidencia: EvidenciaEmergencia): boolean {
+    return String(evidencia.tipo_archivo || '').startsWith('video/');
+  }
+
+  trackByEvidencia(index: number, evidencia: EvidenciaEmergencia): number {
+    return evidencia.nro_evidencia || index;
   }
 
   get totalMisEmergencias(): number {
@@ -470,7 +575,10 @@ export class EmergenciasListaComponent implements OnInit {
 
   private mapearEmergenciaCompatible(emergencia: EmergenciaCompatible): EmergenciaVista {
     const fechaHora = this.separarFechaHora(emergencia.fecha_inicio);
-    const grupo = `${emergencia.sangre_receptor || ''}${emergencia.rh_receptor || ''}` || 'N/D';
+    const grupo = this.construirGrupoSanguineo(
+      emergencia.sangre_receptor,
+      emergencia.rh_receptor
+    );
 
     return {
       nro_emergencia: emergencia.nro_emergencia,
@@ -506,6 +614,11 @@ export class EmergenciasListaComponent implements OnInit {
     const fechaHora = this.separarFechaHora(emergencia.fecha_inicio);
     const estadoNormalizado = this.normalizarEstado(emergencia.nombre_estado, emergencia.nro_estado);
 
+    const grupoReceptor = this.construirGrupoSanguineo(
+      emergencia.receptor_tipo_sangre,
+      emergencia.receptor_factor_rh
+    );
+
     return {
       nro_emergencia: emergencia.nro_emergencia,
       hospital: emergencia.nombre_hospital || 'Hospital no registrado',
@@ -517,7 +630,7 @@ export class EmergenciasListaComponent implements OnInit {
       hora: fechaHora.hora,
       latitud: this.convertirNumero(emergencia.latitud),
       longitud: this.convertirNumero(emergencia.longitud),
-      grupo_receptor: 'N/D',
+      grupo_receptor: grupoReceptor,
       nombre_estado: emergencia.nombre_estado || estadoNormalizado,
       estado_normalizado: estadoNormalizado,
       nro_estado: emergencia.nro_estado ?? null,

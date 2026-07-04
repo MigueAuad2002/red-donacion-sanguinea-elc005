@@ -74,6 +74,12 @@ export interface MiEmergencia {
   donador_nombre?: string | null;
   donador_telefono?: string | null;
   donador_correo?: string | null;
+
+  receptor_tipo_sangre?: string | null;
+  receptor_factor_rh?: string | null;
+
+  donador_tipo_sangre?: string | null;
+  donador_factor_rh?: string | null;
 }
 
 export interface MisEmergenciasResponse {
@@ -96,6 +102,19 @@ export interface EmergenciaGlobal {
   nro_estado: number;
 }
 
+export interface EvidenciaEmergencia {
+  nro_evidencia?: number;
+  tipo_archivo: string;
+  url_archivo: string;
+  nro_emergencia?: number;
+}
+
+export interface EvidenciasEmergenciaResponse {
+  success: boolean;
+  total: number;
+  evidencias: EvidenciaEmergencia[];
+}
+
 export interface EmergenciasGlobalesResponse {
   success: boolean;
   total: number;
@@ -115,6 +134,12 @@ export class EmergenciasService {
 
   private baseUrl = environment.apiUrl.replace(/\/$/, '');
   private apiUrl = `${this.baseUrl}/emergencias`;
+
+  obtenerEvidenciasEmergencia(nroEmergencia: number): Observable<EvidenciasEmergenciaResponse> {
+    return this.http.get<EvidenciasEmergenciaResponse>(
+      `${this.apiUrl}/${nroEmergencia}/evidencias`
+    );
+  }
 
   crearEmergencia(payload: CrearEmergenciaRequest): Observable<CrearEmergenciaResponse> {
     return this.http.post<CrearEmergenciaResponse>(`${this.apiUrl}/`, payload);

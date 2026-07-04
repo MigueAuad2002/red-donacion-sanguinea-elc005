@@ -142,6 +142,10 @@ def obtener_emergencias_personales(nro_usuario: int):
                     u_don.nombre_completo as donador_nombre,
                     u_don.telefono as donador_telefono,
                     u_don.correo as donador_correo,
+                    ts_rec.tipo_sangre as receptor_tipo_sangre,
+                    ts_rec.factor_rh as receptor_factor_rh,
+                    ts_don.tipo_sangre as donador_tipo_sangre,
+                    ts_don.factor_rh as donador_factor_rh,
                    CASE
                        WHEN e.nro_usuario_receptor = %s THEN 'SOLICITANTE'
                        WHEN e.nro_usuario_donador = %s THEN 'DONANTE'
@@ -149,6 +153,8 @@ def obtener_emergencias_personales(nro_usuario: int):
             FROM {Config.SCHEMA}.t_emergencia e
             INNER JOIN {Config.SCHEMA}.t_usuario u_rec ON e.nro_usuario_receptor = u_rec.nro_usuario
             LEFT JOIN {Config.SCHEMA}.t_usuario u_don ON e.nro_usuario_donador=u_don.nro_usuario
+            INNER JOIN {Config.SCHEMA}.t_tipo_sangre ts_rec ON u_rec.id_sangre = ts_rec.id_sangre
+            LEFT JOIN {Config.SCHEMA}.t_tipo_sangre ts_don ON u_don.id_sangre = ts_don.id_sangre
             INNER JOIN {Config.SCHEMA}.t_hospital h ON e.nro_hospital = h.nro_hospital
             INNER JOIN {Config.SCHEMA}.t_estado_emergencia ee ON e.nro_estado = ee.nro_estado
             WHERE e.nro_usuario_receptor = %s OR e.nro_usuario_donador = %s
@@ -228,5 +234,41 @@ def obtener_emergencias_compatibles(tuplas_receptor_compatibles: list, nro_usuar
         
     except Exception as e:
         raise ValueError(f'Error al obtener emergencias compatibles: {str(e)}')
+    finally:
+        db.close_connection()
+
+
+def obtener_evidencias_emergencia(nro_emergencia: int, nro_usuario: int):
+    """
+    Retorna las evidencias de una emergencia.
+    El usuario puede verlas si es receptor o donador de esa emergencia.
+    """
+    db = PostgreSQL()
+
+    try:
+        db.create_connection()
+
+        query = f"""
+            SELECT ev.id_evidencia as nro_evidencia,ev.tipo_archivo,ev.url_archivo,ev.nro_emergencia
+            FROM {Config.SCHEMA}.t_evidencia ev
+            INNER JOIN {Config.SCHEMA}.t_emergencia e ON ev.nro_emergencia = e.nro_emergencia
+            WHERE ev.nro_emergencia = %s
+            AND (e.nro_usuario_receptor = %s OR e.nro_usuario_donador = %s)
+            ORDER BY ev.id_evidencia ASC;
+        """
+
+        params = (nro_emergencia, nro_usuario, nro_usuario)
+
+        resultado = db.execute_query(query, params, fetchall=True)
+
+        if not resultado:
+            return []
+
+        columns = [desc[0] for desc in db.cur.description]
+        return [dict(zip(columns, row)) for row in resultado]
+
+    except Exception as e:
+        raise ValueError(f'Error al obtener evidencias de emergencia: {str(e)}')
+
     finally:
         db.close_connection()

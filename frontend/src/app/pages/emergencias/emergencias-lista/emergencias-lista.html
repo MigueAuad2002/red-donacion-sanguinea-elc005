@@ -574,6 +574,88 @@
         </p>
       </section>
 
+      <!-- EVIDENCIAS -->
+      <section class="rounded-[6px] border border-[#EBEBEB] bg-white px-4 py-4">
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
+              Evidencias
+            </p>
+
+            <h3 class="mt-1 text-[15px] font-black text-gray-900">
+              Archivos adjuntos
+            </h3>
+          </div>
+
+          <span class="rounded-full bg-[#FDF2F2] px-3 py-1 text-[10px] font-bold text-[#9B1A1A]">
+            {{ evidenciasDetalle.length }}
+          </span>
+        </div>
+
+        <div *ngIf="isLoadingEvidencias" class="mt-3 grid grid-cols-3 gap-2">
+          <div
+            *ngFor="let item of [1,2,3]"
+            class="h-24 animate-pulse rounded-[5px] bg-gray-200"
+          ></div>
+        </div>
+
+        <div
+          *ngIf="!isLoadingEvidencias && errorEvidencias"
+          class="mt-3 rounded-[4px] border border-[#E8BFBF] bg-[#FDF2F2] px-3 py-3"
+        >
+          <p class="text-[12px] text-[#7A1A1A]">
+            {{ errorEvidencias }}
+          </p>
+        </div>
+
+        <div
+          *ngIf="!isLoadingEvidencias && !errorEvidencias && evidenciasDetalle.length === 0"
+          class="mt-3 rounded-[4px] border border-[#DADADA] bg-[#FAFAFA] px-3 py-3"
+        >
+          <p class="text-[12px] text-gray-400">
+            Esta emergencia no tiene evidencias adjuntas.
+          </p>
+        </div>
+
+        <div
+          *ngIf="!isLoadingEvidencias && evidenciasDetalle.length > 0"
+          class="mt-3 grid grid-cols-3 gap-2"
+        >
+
+          <button
+            type="button"
+            *ngFor="let evidencia of evidenciasDetalle; trackBy: trackByEvidencia"
+            (click)="abrirEvidencia(obtenerSrcEvidencia(evidencia))"
+            class="group overflow-hidden rounded-[5px] border border-[#DADADA] bg-[#FAFAFA] text-left transition hover:border-[#9B1A1A]"
+          >
+            <img
+              *ngIf="esImagen(evidencia)"
+              [src]="obtenerSrcEvidencia(evidencia)"
+              alt="Evidencia de emergencia"
+              class="h-24 w-full object-cover transition group-hover:scale-[1.03]"
+            >
+
+            <div
+              *ngIf="!esImagen(evidencia)"
+              class="flex h-24 items-center justify-center bg-[#FAFAFA] px-2 text-center"
+            >
+              <span class="text-[10px] font-bold uppercase text-gray-400">
+                Archivo
+              </span>
+            </div>
+
+            <div class="px-2 py-2">
+              <p class="truncate text-[9px] font-bold uppercase tracking-wide text-gray-400">
+                {{ evidencia.tipo_archivo || 'Archivo' }}
+              </p>
+            </div>
+          </button>
+
+        </div>
+
+      </section>
+
       <section class="rounded-[6px] border border-[#EBEBEB] bg-white px-4 py-4">
         <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
           Dirección / hospital
@@ -619,5 +701,37 @@
     </div>
 
   </aside>
+
+</div>
+<!-- MODAL EVIDENCIA -->
+<div
+  *ngIf="evidenciaSeleccionada"
+  class="fixed inset-0 z-[11000] flex items-center justify-center bg-black/80 px-4 py-4"
+>
+
+  <button
+    type="button"
+    (click)="cerrarEvidencia()"
+    class="absolute inset-0 h-full w-full"
+    aria-label="Cerrar evidencia"
+  ></button>
+
+  <div class="relative z-10 w-full max-w-3xl overflow-hidden rounded-[8px] bg-white p-2 shadow-2xl">
+
+    <button
+      type="button"
+      (click)="cerrarEvidencia()"
+      class="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-[14px] font-bold text-white"
+    >
+      ✕
+    </button>
+
+    <img
+      [src]="evidenciaSeleccionada"
+      alt="Evidencia ampliada"
+      class="max-h-[82dvh] w-full rounded-[6px] object-contain"
+    >
+
+  </div>
 
 </div>

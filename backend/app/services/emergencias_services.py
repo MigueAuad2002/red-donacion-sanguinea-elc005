@@ -1,7 +1,7 @@
 from app.repos import emergencias_repos
 from app.services import notificaciones_services
 from app.classes.socketmanager import manager
-from app.repos import notificaciones_repos
+from app.repos import notificaciones_repos,emergencias_repos
 
 async def registrar_nueva_emergencia(data: dict, nro_usuario_receptor: int):
     latitud = data.get('latitud')
@@ -153,3 +153,22 @@ def listar_emergencias_feed_compatibles(nro_usuario: int):
         "mi_sangre": f"{sangre_user['tipo_sangre']}{sangre_user['factor_rh']}",
         "emergencias": lista
     }
+
+def listar_evidencias_emergencia(nro_emergencia: int, nro_usuario: int):
+    try:
+        evidencias = emergencias_repos.obtener_evidencias_emergencia(
+            nro_emergencia,
+            nro_usuario
+        )
+
+        return {
+            "success": True,
+            "total": len(evidencias),
+            "evidencias": evidencias
+        }
+
+    except ValueError as e:
+        raise e
+
+    except Exception as e:
+        raise ValueError(f'Error al listar evidencias: {str(e)}')
