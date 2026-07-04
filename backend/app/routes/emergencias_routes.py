@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Body, HTTPException, Depends, Path
-from app.services import emergencias_services
+from app.services import emergencias_services, audit_services
 from app.utils.security import verificar_token
 
 router = APIRouter(tags=['EMERGENCIAS'])
@@ -15,6 +15,16 @@ async def crear_emergencia(
 
     try:
         result = await emergencias_services.registrar_nueva_emergencia(data, nro_usuario_receptor)
+        
+        # AUDITORÍA: Creación exitosa de emergencia
+        if result.get("success"):
+            nro_em = result.get("nro_emergencia", "N/A")
+            audit_services.log_auditoria(
+                accion="CREAR_EMERGENCIA",
+                descripcion=f"Solicitud creada #{nro_em} con prioridad {data.get('prioridad', 'MEDIA')}",
+                nro_usuario=nro_usuario_receptor
+            )
+            
         return result
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -52,8 +62,16 @@ async def aceptar_emergencia(
         raise HTTPException(status_code=401, detail='Token inválido.')
 
     try:
-        # AÑADIDO: await
         result = await emergencias_services.donante_acepta_emergencia(nro_emergencia, nro_usuario_donador)
+        
+        # AUDITORÍA: Compromiso de donación
+        if result.get("success"):
+            audit_services.log_auditoria(
+                accion="ACEPTAR_EMERGENCIA",
+                descripcion=f"Donante comprometido para emergencia #{nro_emergencia}",
+                nro_usuario=nro_usuario_donador
+            )
+            
         return result
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -95,6 +113,15 @@ def obtener_feed_compatibles(payload: dict = Depends(verificar_token)):
 
     try:
         result = emergencias_services.listar_emergencias_feed_compatibles(nro_usuario)
+        
+        # AUDITORÍA DE LECTURA SENSIBLE: El usuario visualiza datos de contacto de pacientes
+        if result.get("success"):
+            audit_services.log_auditoria(
+                accion="CONSULTA_FEED_COMPATIBLES",
+                descripcion=f"Visualizó {result.get('total', 0)} emergencias compatibles",
+                nro_usuario=nro_usuario
+            )
+            
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error interno: {str(e)}")
@@ -111,10 +138,20 @@ def obtener_evidencias_de_emergencia(
         if not nro_usuario:
             raise HTTPException(status_code=401, detail="Token inválido.")
 
-        return emergencias_services.listar_evidencias_emergencia(
+        result = emergencias_services.listar_evidencias_emergencia(
             nro_emergencia,
             nro_usuario
         )
+        
+        # AUDITORÍA DE LECTURA SENSIBLE: Acceso a recetas médicas adjuntas
+        if result.get("success"):
+            audit_services.log_auditoria(
+                accion="CONSULTA_EVIDENCIA_MEDICA",
+                descripcion=f"Accedió a {result.get('total', 0)} archivos médicos de urgencia #{nro_emergencia}",
+                nro_usuario=nro_usuario
+            )
+            
+        return result
 
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -129,7 +166,17 @@ def cancelar_emergencia_endpoint(
     """
     nro_usuario = payload.get('nro_usuario')
     try:
-        return emergencias_services.cancelar_solicitud_emergencia(nro_emergencia, nro_usuario)
+        result = emergencias_services.cancelar_solicitud_emergencia(nro_emergencia, nro_usuario)
+        
+        # AUDITORÍA: Cancelación de la solicitud
+        if result.get("success"):
+            audit_services.log_auditoria(
+                accion="CANCELAR_EMERGENCIA",
+                descripcion=f"Canceló voluntariamente la emergencia #{nro_emergencia}",
+                nro_usuario=nro_usuario
+            )
+            
+        return result
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
@@ -146,9 +193,20 @@ async def completar_emergencia_endpoint(
     Cierra la emergencia (Estado 3), suma los litros en el almacén y guarda la auditoría.
     Se espera un JSON en el body: {"cantidad_lts": 0.45}
     """
-    # Idealmente aquí validamos que el rol sea HOSPITAL o ADMINISTRADOR
+    nro_usuario = payload.get('nro_usuario')
     try:
-        return await emergencias_services.confirmar_donacion_efectiva(nro_emergencia, data)
+        result = await emergencias_services.confirmar_donacion_efectiva(nro_emergencia, data)
+        
+        # AUDITORÍA CRÍTICA: Cierre clínico y conciliación de inventario
+        if result.get("success"):
+            lts = data.get('cantidad_lts', 0)
+            audit_services.log_auditoria(
+                accion="DONACION_COMPLETADA",
+                descripcion=f"Donación efectiva ({lts}L) en emergencia #{nro_emergencia}",
+                nro_usuario=nro_usuario if nro_usuario else 0
+            )
+            
+        return result
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:

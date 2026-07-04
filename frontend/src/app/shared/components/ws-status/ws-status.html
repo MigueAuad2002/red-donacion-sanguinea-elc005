@@ -1,13 +1,21 @@
 <div
-  class="fixed bottom-4 right-4 z-[9999] flex flex-col items-end sm:bottom-5 sm:right-5"
+  class="pointer-events-none fixed z-[11000] will-change-[left,top]"
+  [style.left.px]="posX"
+  [style.top.px]="posY"
+  [ngClass]="isSnapping
+    ? 'transition-[left,top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+    : ''"
 >
-
+  <!-- MENÚ -->
   <div
     (click)="$event.stopPropagation()"
-    class="mb-3 w-[min(calc(100vw-2rem),280px)] origin-bottom-right overflow-hidden rounded-[8px] border border-[#DADADA] bg-white shadow-xl shadow-black/10 transition-all duration-200 ease-out"
-    [ngClass]="menuAbierto
-      ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
-      : 'pointer-events-none translate-y-3 scale-95 opacity-0'"
+    class="absolute w-[min(calc(100vw-2rem),280px)] overflow-hidden rounded-[8px] border border-[#DADADA] bg-white shadow-xl shadow-black/10 transition-all duration-200 ease-out"
+    [ngClass]="[
+      claseMenuUbicacion,
+      menuAbierto
+        ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+        : 'pointer-events-none translate-y-2 scale-95 opacity-0'
+    ]"
   >
 
     <div class="border-b border-[#EBEBEB] px-4 py-3">
@@ -16,13 +24,14 @@
           <h3 class="text-[12px] font-bold uppercase tracking-wide text-gray-900">
             Centro de alertas
           </h3>
+
           <p class="mt-0.5 text-[11px] leading-4 text-gray-400">
             Notificaciones y conexión en vivo.
           </p>
         </div>
 
         <span
-          class="h-2.5 w-2.5 rounded-full"
+          class="h-2.5 w-2.5 flex-shrink-0 rounded-full"
           [ngClass]="claseEstadoDot"
         ></span>
       </div>
@@ -33,7 +42,7 @@
       <button
         type="button"
         (click)="abrirNotificaciones($event)"
-        class="flex w-full items-center gap-3 rounded-[6px] px-3 py-3 text-left transition hover:bg-[#FDF2F2]"
+        class="flex w-full touch-manipulation items-center gap-3 rounded-[6px] px-3 py-3 text-left transition hover:bg-[#FDF2F2] active:bg-[#F7EAEA]"
       >
         <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#FDF2F2] text-[#9B1A1A]">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
@@ -45,6 +54,7 @@
           <p class="text-[13px] font-bold text-gray-900">
             Ir a notificaciones
           </p>
+
           <p class="mt-0.5 text-[11px] leading-4 text-gray-400">
             Ver historial de alertas recibidas.
           </p>
@@ -63,6 +73,7 @@
             <p class="text-[12px] font-bold uppercase tracking-wide text-gray-900">
               {{ textoEstado }}
             </p>
+
             <p class="mt-0.5 text-[11px] leading-4 text-gray-500">
               {{ descripcionEstado }}
             </p>
@@ -73,7 +84,7 @@
           *ngIf="estaEnError"
           type="button"
           (click)="reintentarConexion($event)"
-          class="mt-3 h-8 w-full rounded-[3px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
+          class="mt-3 h-8 w-full touch-manipulation rounded-[3px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] active:bg-[#FAFAFA]"
         >
           Reintentar conexión
         </button>
@@ -84,11 +95,18 @@
 
   </div>
 
+  <!-- BOTÓN FLOTANTE ARRASTRABLE -->
   <button
     type="button"
+    (pointerdown)="iniciarArrastre($event)"
     (click)="toggleMenu($event)"
-    class="relative flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full border border-[#E8BFBF] bg-white text-[#9B1A1A] shadow-md shadow-black/10 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-[#9B1A1A] hover:shadow-lg active:translate-y-0 active:scale-95 sm:h-12 sm:w-12"
-    [ngClass]="menuAbierto ? 'rotate-[-8deg] scale-[1.03]' : 'rotate-0 scale-100'"
+    class="pointer-events-auto relative flex h-12 w-12 flex-shrink-0 touch-none select-none items-center justify-center rounded-full border bg-white shadow-md shadow-black/10 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-95"
+    [ngClass]="[
+      claseBotonPrincipal,
+      menuAbierto ? 'rotate-[-8deg] scale-[1.03]' : 'rotate-0 scale-100',
+      isDragging ? 'cursor-grabbing scale-110 ring-4 ring-[#9B1A1A]/20 shadow-xl' : 'cursor-grab',
+      isSnapping ? 'scale-105' : ''
+    ]"
     aria-label="Abrir centro de alertas"
   >
 
