@@ -95,19 +95,6 @@ export const routes: Routes = [
         path: 'compatibilidad-sanguinea',
         component: CompatibilidadSanguineaComponent
       }
-
-      /*
-      Más adelante puedes agregar aquí:
-      {
-        path: 'usuarios',
-        component: UsuariosComponent
-      },
-      
-      {
-        path: 'notificaciones',
-        component: NotificacionesComponent
-      }
-      */
     ]
   },
 
