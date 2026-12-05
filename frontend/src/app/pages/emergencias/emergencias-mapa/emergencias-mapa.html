@@ -4,7 +4,6 @@
 
     <!-- NAV -->
     <nav class="z-[30] mb-3 flex flex-shrink-0 items-center justify-between gap-3 border-b border-[#D5D5D5] pb-3">
-
       <button
         type="button"
         (click)="volverEmergencias()"
@@ -17,20 +16,20 @@
         </div>
 
         <div class="min-w-0">
-          <strong class="block truncate text-[13px] font-bold uppercase leading-snug text-gray-900 sm:text-[14px]">
-            Tracking de emergencia
+          <strong class="block truncate text-[14px] font-bold uppercase text-gray-900">
+            Ruta al Hospital · #{{ nroEmergencia || '--' }}
           </strong>
           <span class="hidden text-[11px] uppercase tracking-wide text-gray-400 sm:block">
-            Ruta hacia el hospital destino
+            {{ tituloDestino }}
           </span>
         </div>
       </button>
 
-      <div class="grid flex-shrink-0 grid-cols-2 gap-2 sm:grid-cols-3">
+      <div class="flex flex-shrink-0 items-center gap-2">
         <button
           type="button"
           (click)="volverEmergencias()"
-          class="h-10 touch-manipulation rounded-[4px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
+          class="h-10 rounded-[4px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase text-gray-700 hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
         >
           Volver
         </button>
@@ -38,467 +37,187 @@
         <button
           type="button"
           (click)="recargarTracking()"
-          class="h-10 touch-manipulation rounded-[4px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
+          class="h-10 rounded-[4px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase text-gray-700 hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
         >
-          Recargar
+          Actualizar
         </button>
 
         <button
           type="button"
           (click)="volverHome()"
-          class="hidden h-10 touch-manipulation rounded-[4px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] sm:block"
+          class="hidden h-10 rounded-[4px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase text-white hover:bg-[#7A1515] sm:block"
         >
-          Home
+          Inicio
         </button>
       </div>
-
     </nav>
 
     <!-- MENSAJES -->
-    <section *ngIf="errorMessage" class="z-[30] mb-3 rounded-[6px] border border-[#E8BFBF] bg-[#FDF2F2] px-4 py-3">
-      <p class="text-[12px] leading-5 text-[#7A1A1A] sm:text-[13px]">
-        {{ errorMessage }}
-      </p>
+    <section *ngIf="errorMessage" class="z-[30] mb-3 rounded-[4px] border border-[#E8BFBF] bg-[#FDF2F2] px-4 py-2.5 text-[12px] text-[#7A1A1A]">
+      {{ errorMessage }}
     </section>
 
-    <section *ngIf="successMessage" class="z-[30] mb-3 rounded-[6px] border border-green-200 bg-green-50 px-4 py-3">
-      <p class="text-[12px] leading-5 text-green-800 sm:text-[13px]">
-        {{ successMessage }}
-      </p>
-    </section>
-
-    <!-- HEADER MÓVIL -->
-    <section class="z-[30] mb-3 rounded-[8px] border border-[#DADADA] bg-white p-3 shadow-sm sm:p-4 lg:hidden">
-
-      <div class="flex items-start justify-between gap-3">
-
-        <div class="min-w-0">
-          <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B1A1A]">
-            Emergencia #{{ nroEmergencia || '--' }}
-          </p>
-
-          <h1 class="mt-1 truncate text-[16px] font-black uppercase text-gray-900">
-            {{ tituloDestino }}
-          </h1>
-
-          <p class="mt-1 line-clamp-2 text-[12px] leading-5 text-gray-500">
-            {{ direccionDestino }}
-          </p>
-        </div>
-
-        <span
-          class="flex-shrink-0 rounded-[4px] px-3 py-1 text-[10px] font-bold uppercase tracking-wide"
-          [ngClass]="clasePrioridad()"
-        >
-          {{ prioridadTexto }}
-        </span>
-
-      </div>
-
-      <div class="mt-3 grid grid-cols-3 gap-2">
-
-        <div class="rounded-[6px] bg-[#FAFAFA] px-2 py-2 text-center">
-          <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-            Rol
-          </p>
-          <p class="mt-1 truncate text-[12px] font-black text-gray-900">
-            {{ rolTexto }}
-          </p>
-        </div>
-
-        <div class="rounded-[6px] bg-[#FAFAFA] px-2 py-2 text-center">
-          <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-            Distancia
-          </p>
-          <p class="mt-1 truncate text-[12px] font-black text-[#9B1A1A]">
-            {{ distanciaTexto }}
-          </p>
-        </div>
-
-        <div class="rounded-[6px] bg-[#FAFAFA] px-2 py-2 text-center">
-          <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-            Tiempo
-          </p>
-          <p class="mt-1 truncate text-[12px] font-black text-amber-600">
-            {{ duracionTexto }}
-          </p>
-        </div>
-
-      </div>
-
+    <section *ngIf="successMessage" class="z-[30] mb-3 rounded-[4px] border border-green-200 bg-green-50 px-4 py-2.5 text-[12px] text-green-800">
+      {{ successMessage }}
     </section>
 
     <!-- CUERPO PRINCIPAL -->
-    <section class="grid flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_390px] lg:gap-4">
+    <section class="grid flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-4">
 
       <!-- MAPA -->
-      <article class="relative min-h-0 overflow-hidden rounded-[10px] border border-[#DADADA] bg-white shadow-sm">
-
-        <!-- HEADER DESKTOP -->
-        <div class="hidden items-center justify-between gap-3 border-b border-[#EBEBEB] bg-white px-4 py-3 lg:flex">
-
-          <div class="min-w-0">
-            <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B1A1A]">
-              Emergencia #{{ nroEmergencia || '--' }}
-            </p>
-
-            <h1 class="mt-1 truncate text-[18px] font-black uppercase text-gray-900">
-              {{ tituloDestino }}
-            </h1>
-
-            <p class="mt-1 truncate text-[12px] text-gray-500">
-              {{ direccionDestino }}
-            </p>
-          </div>
-
-          <div class="flex flex-shrink-0 items-center gap-2">
-            <span
-              class="rounded-[4px] px-3 py-1 text-[10px] font-bold uppercase tracking-wide"
-              [ngClass]="clasePrioridad()"
-            >
-              {{ prioridadTexto }}
-            </span>
-
-            <span
-              class="rounded-[4px] border px-3 py-1 text-[10px] font-bold uppercase tracking-wide"
-              [ngClass]="claseEstadoLive()"
-            >
-              {{ estadoOperacionTexto }}
-            </span>
-          </div>
-
-        </div>
-
-        <div class="relative overflow-hidden">
-
-          <!-- MAPA REAL -->
+      <article class="relative min-h-0 overflow-hidden rounded-[8px] border border-[#DADADA] bg-white shadow-sm">
+        <div class="relative h-full">
           <div
             id="tracking-map"
-            class="h-[calc(100dvh-300px)] min-h-[370px] w-full bg-[#DADADA] xs:min-h-[400px] sm:h-[calc(100dvh-285px)] sm:min-h-[460px] md:min-h-[520px] lg:h-[calc(100dvh-185px)] lg:min-h-[640px]"
+            class="h-[calc(100dvh-165px)] min-h-[420px] w-full bg-[#DADADA] lg:h-[calc(100dvh-120px)] lg:min-h-[620px]"
           ></div>
 
-          <!-- LOADING CENTRAL -->
+          <!-- LOADING -->
           <div
             *ngIf="isLoadingTracking"
-            class="absolute inset-0 z-[500] flex items-center justify-center bg-white/80 backdrop-blur-sm"
+            class="absolute inset-0 z-[500] flex items-center justify-center bg-white/80 backdrop-blur-xs"
           >
-            <div class="rounded-[10px] bg-white px-5 py-4 text-center shadow-lg">
-              <p class="text-[12px] font-bold uppercase tracking-wide text-[#9B1A1A]">
-                Cargando tracking...
-              </p>
-            </div>
+            <span class="rounded-full bg-white px-5 py-2.5 text-xs font-bold uppercase text-[#9B1A1A] shadow-md">
+              Cargando mapa...
+            </span>
           </div>
 
-          <!-- ESTADO FLOTANTE -->
-          <div class="absolute left-3 top-3 z-[500] max-w-[210px] rounded-[10px] border border-white/70 bg-white/95 px-3 py-2 shadow-lg backdrop-blur sm:max-w-[300px]">
-
+          <!-- TARJETA FLOTANTE DISTANCIA / TIEMPO -->
+          <div class="absolute left-3 top-3 z-[500] rounded-[8px] border border-[#DADADA] bg-white/95 px-3.5 py-2.5 shadow-md backdrop-blur">
             <div class="flex items-center gap-2">
               <span
-                class="h-2.5 w-2.5 flex-shrink-0 rounded-full"
-                [ngClass]="seguimientoActivo ? 'bg-green-500' : isCalculandoRuta || isObteniendoUbicacion ? 'bg-amber-500' : 'bg-[#9B1A1A]'"
+                class="h-2.5 w-2.5 rounded-full"
+                [ngClass]="seguimientoActivo ? 'bg-green-500 animate-pulse' : 'bg-[#9B1A1A]'"
               ></span>
-
-              <p class="truncate text-[10px] font-bold uppercase tracking-wide text-gray-700">
+              <span class="text-[10px] font-bold uppercase tracking-wide text-gray-500">
                 {{ estadoOperacionTexto }}
-              </p>
+              </span>
             </div>
 
-            <p class="mt-1 truncate text-[11px] leading-4 text-gray-500">
-              {{ distanciaTexto }} · {{ duracionTexto }}
-            </p>
-
+            <div class="mt-1 flex items-baseline gap-2">
+              <span class="text-[18px] font-black text-[#9B1A1A]">{{ distanciaTexto }}</span>
+              <span class="text-[13px] font-bold text-gray-700">· {{ duracionTexto }}</span>
+            </div>
           </div>
 
-          <!-- BOTONES FLOTANTES DERECHA -->
-          <div class="absolute right-3 top-3 z-[500] grid gap-2">
-
+          <!-- CONTROLES RAPIDOS DE CAMARA EN MAPA -->
+          <div class="absolute right-3 top-3 z-[500] flex flex-col gap-2">
             <button
               type="button"
               (click)="centrarMapa()"
-              class="flex h-10 w-10 touch-manipulation items-center justify-center rounded-full border border-[#DADADA] bg-white text-[15px] font-black text-gray-700 shadow-lg transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
-              title="Centrar ruta"
+              title="Ver ruta completa"
+              class="flex h-10 w-10 items-center justify-center rounded-full border border-[#DADADA] bg-white text-[15px] font-black text-gray-700 shadow-md hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
             >
               ⌖
             </button>
-
             <button
               type="button"
               (click)="centrarEnUsuario()"
               [disabled]="!ubicacionUsuario"
-              class="flex h-10 w-10 touch-manipulation items-center justify-center rounded-full border border-[#DADADA] bg-white text-[10px] font-black text-blue-700 shadow-lg transition hover:border-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
-              title="Mi ubicación"
+              title="Centrar en mi ubicación"
+              class="flex h-10 w-10 items-center justify-center rounded-full border border-[#DADADA] bg-white text-[10px] font-black text-blue-700 shadow-md disabled:opacity-40"
             >
               YO
             </button>
-
             <button
               type="button"
               (click)="centrarEnHospital()"
               [disabled]="!ubicacionHospital"
-              class="flex h-10 w-10 touch-manipulation items-center justify-center rounded-full border border-[#DADADA] bg-white text-[18px] font-black text-[#9B1A1A] shadow-lg transition hover:border-[#9B1A1A] disabled:cursor-not-allowed disabled:opacity-40"
-              title="Hospital"
+              title="Centrar en hospital"
+              class="flex h-10 w-10 items-center justify-center rounded-full border border-[#DADADA] bg-white text-[18px] font-black text-[#9B1A1A] shadow-md disabled:opacity-40"
             >
               +
             </button>
-
           </div>
-
-          <!-- ACCIONES RÁPIDAS MÓVIL -->
-          <div class="absolute bottom-3 left-3 z-[500] grid w-[calc(100%-112px)] grid-cols-3 gap-2 lg:hidden">
-
-            <button
-              type="button"
-              (click)="obtenerUbicacionActual(true)"
-              [disabled]="isObteniendoUbicacion"
-              class="h-11 touch-manipulation rounded-[8px] bg-[#9B1A1A] px-2 text-[10px] font-bold uppercase tracking-wide text-white shadow-lg disabled:cursor-not-allowed disabled:bg-[#C9A0A0]"
-            >
-              <span *ngIf="!isObteniendoUbicacion">Ubicación</span>
-              <span *ngIf="isObteniendoUbicacion">...</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="toggleSeguimiento()"
-              [disabled]="!ubicacionHospital"
-              class="h-11 touch-manipulation rounded-[8px] px-2 text-[10px] font-bold uppercase tracking-wide text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
-              [ngClass]="seguimientoActivo ? 'bg-red-600' : 'bg-green-600'"
-            >
-              {{ seguimientoActivo ? 'Detener' : 'Live' }}
-            </button>
-
-            <button
-              type="button"
-              (click)="abrirGoogleMaps()"
-              [disabled]="!ubicacionHospital"
-              class="h-11 touch-manipulation rounded-[8px] bg-gray-900 px-2 text-[10px] font-bold uppercase tracking-wide text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Maps
-            </button>
-
-          </div>
-
         </div>
-
       </article>
 
-      <!-- PANEL DESKTOP -->
-      <aside class="hidden min-h-0 space-y-3 overflow-y-auto pb-3 lg:block">
+      <!-- PANEL LATERAL DESKTOP -->
+      <aside class="hidden space-y-3 overflow-y-auto lg:block">
 
-        <!-- NAVEGACIÓN -->
-        <section class="rounded-[10px] border border-[#DADADA] bg-white p-4 shadow-sm">
-
-          <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B1A1A]">
-            Navegación
-          </p>
-
-          <h2 class="mt-1 text-[18px] font-black uppercase text-gray-900">
-            Ruta al hospital
-          </h2>
-
-          <div class="mt-4 grid grid-cols-2 gap-2">
-
-            <div class="rounded-[8px] border border-[#EBEBEB] bg-[#FAFAFA] px-3 py-3">
-              <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-                Distancia
-              </p>
-              <p class="mt-1 text-[20px] font-black text-[#9B1A1A]">
-                {{ distanciaTexto }}
-              </p>
+        <!-- ACCION PRINCIPAL -->
+        <section class="rounded-[8px] border border-[#DADADA] bg-white p-4 shadow-xs">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wide text-[#9B1A1A]">Hospital Destino</p>
+              <h1 class="mt-0.5 text-[17px] font-black uppercase text-gray-900">{{ tituloDestino }}</h1>
+              <p class="mt-1 text-[12px] text-gray-500">{{ direccionDestino }}</p>
             </div>
-
-            <div class="rounded-[8px] border border-[#EBEBEB] bg-[#FAFAFA] px-3 py-3">
-              <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-                Estimado
-              </p>
-              <p class="mt-1 text-[20px] font-black text-amber-600">
-                {{ duracionTexto }}
-              </p>
-            </div>
-
-          </div>
-
-          <div class="mt-4 grid gap-2">
-
-            <button
-              type="button"
-              (click)="obtenerUbicacionActual(true)"
-              [disabled]="isObteniendoUbicacion"
-              class="h-11 w-full touch-manipulation rounded-[6px] bg-[#9B1A1A] px-4 text-[12px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] disabled:cursor-not-allowed disabled:bg-[#C9A0A0]"
-            >
-              <span *ngIf="!isObteniendoUbicacion">Usar mi ubicación</span>
-              <span *ngIf="isObteniendoUbicacion">Buscando ubicación...</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="calcularRuta()"
-              [disabled]="!puedeTrazarRuta || isCalculandoRuta"
-              class="h-11 w-full touch-manipulation rounded-[6px] border border-[#CECECE] bg-white px-4 text-[12px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Recalcular ruta
-            </button>
-
-            <button
-              type="button"
-              (click)="toggleSeguimiento()"
-              [disabled]="!ubicacionHospital"
-              class="h-11 w-full touch-manipulation rounded-[6px] px-4 text-[12px] font-bold uppercase tracking-wide transition disabled:cursor-not-allowed disabled:opacity-50"
-              [ngClass]="seguimientoActivo
-                ? 'border border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
-                : 'border border-green-200 bg-green-50 text-green-700 hover:bg-green-100'"
-            >
-              {{ seguimientoActivo ? 'Detener tracking live' : 'Activar tracking live' }}
-            </button>
-
-            <button
-              type="button"
-              (click)="abrirGoogleMaps()"
-              [disabled]="!ubicacionHospital"
-              class="h-11 w-full touch-manipulation rounded-[6px] bg-gray-900 px-4 text-[12px] font-bold uppercase tracking-wide text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Abrir en Google Maps
-            </button>
-
-          </div>
-
-        </section>
-
-        <!-- DESTINO -->
-        <section class="rounded-[10px] border border-[#DADADA] bg-white p-4 shadow-sm">
-
-          <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
-              <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B1A1A]">
-                Destino
-              </p>
-
-              <h2 class="mt-1 text-[17px] font-black uppercase text-gray-900">
-                {{ tituloDestino }}
-              </h2>
-            </div>
-
-            <span
-              class="flex-shrink-0 rounded-[4px] px-3 py-1 text-[10px] font-bold uppercase tracking-wide"
-              [ngClass]="clasePrioridad()"
-            >
+            <span class="rounded-[3px] px-2.5 py-1 text-[10px] font-bold uppercase" [ngClass]="clasePrioridad()">
               {{ prioridadTexto }}
             </span>
           </div>
 
-          <div class="mt-4 space-y-3">
-
-            <div class="rounded-[8px] border border-[#EBEBEB] bg-[#FAFAFA] px-3 py-3">
-              <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-                Dirección
-              </p>
-              <p class="mt-1 text-[12px] leading-5 text-gray-700">
-                {{ direccionDestino }}
-              </p>
-            </div>
-
-            <div class="rounded-[8px] border border-[#EBEBEB] bg-[#FAFAFA] px-3 py-3">
-              <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-                Coordenadas hospital
-              </p>
-              <p class="mt-1 break-words text-[12px] leading-5 text-gray-700">
-                {{ coordenadaHospitalTexto }}
-              </p>
-            </div>
-
-            <div class="rounded-[8px] border border-[#EBEBEB] bg-[#FAFAFA] px-3 py-3">
-              <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-                Tu ubicación
-              </p>
-              <p class="mt-1 break-words text-[12px] leading-5 text-gray-700">
-                {{ coordenadaUsuarioTexto }}
-              </p>
-            </div>
-
-          </div>
-
-        </section>
-
-        <!-- EMERGENCIA -->
-        <section class="rounded-[10px] border border-[#DADADA] bg-white p-4 shadow-sm">
-
-          <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B1A1A]">
-            Emergencia
-          </p>
-
-          <div class="mt-4 space-y-3">
+          <div class="mt-4 space-y-2">
+            <button
+              type="button"
+              (click)="abrirGoogleMaps()"
+              [disabled]="!ubicacionHospital"
+              class="h-11 w-full rounded-[4px] bg-[#9B1A1A] px-4 text-[12px] font-bold uppercase tracking-wide text-white hover:bg-[#7A1515] disabled:opacity-50"
+            >
+              Iniciar Navegación en Google Maps
+            </button>
 
             <div class="grid grid-cols-2 gap-2">
-
-              <div class="rounded-[8px] border border-[#EBEBEB] bg-[#FAFAFA] px-3 py-3">
-                <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-                  Rol
-                </p>
-                <p class="mt-1 text-[13px] font-bold text-gray-900">
-                  {{ rolTexto }}
-                </p>
-              </div>
-
-              <div class="rounded-[8px] border border-[#EBEBEB] bg-[#FAFAFA] px-3 py-3">
-                <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-                  Estado
-                </p>
-                <p class="mt-1 text-[13px] font-bold text-gray-900">
-                  {{ estadoTexto }}
-                </p>
-              </div>
-
-            </div>
-
-            <div class="rounded-[8px] border border-[#EBEBEB] bg-[#FAFAFA] px-3 py-3">
-              <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-                Receptor
-              </p>
-
-              <p class="mt-1 text-[13px] font-bold text-gray-900">
-                {{ tracking?.receptor_nombre || 'No registrado' }}
-              </p>
-
-              <a
-                *ngIf="tracking?.receptor_telefono"
-                [attr.href]="tracking?.receptor_telefono ? 'tel:' + tracking?.receptor_telefono : null"
-                class="mt-1 block text-[12px] font-bold text-[#9B1A1A]"
+              <button
+                type="button"
+                (click)="obtenerUbicacionActual(true)"
+                [disabled]="isObteniendoUbicacion"
+                class="h-10 rounded-[4px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase text-gray-700 hover:border-[#9B1A1A]"
               >
-                {{ tracking?.receptor_telefono }}
-              </a>
-            </div>
+                {{ isObteniendoUbicacion ? 'Buscando...' : 'Actualizar GPS' }}
+              </button>
 
-            <div
-              *ngIf="tracking?.donador_nombre"
-              class="rounded-[8px] border border-green-200 bg-green-50 px-3 py-3"
-            >
-              <p class="text-[9px] font-bold uppercase tracking-wide text-green-700">
-                Donador
-              </p>
-
-              <p class="mt-1 text-[13px] font-bold text-gray-900">
-                {{ tracking?.donador_nombre }}
-              </p>
-
-              <a
-                *ngIf="tracking?.donador_telefono"
-                [attr.href]="tracking?.donador_telefono ? 'tel:' + tracking?.donador_telefono : null"
-                class="mt-1 block text-[12px] font-bold text-green-700"
+              <button
+                type="button"
+                (click)="toggleSeguimiento()"
+                [disabled]="!ubicacionHospital"
+                class="h-10 rounded-[4px] px-3 text-[11px] font-bold uppercase transition"
+                [ngClass]="seguimientoActivo
+                  ? 'border border-red-200 bg-red-50 text-red-700'
+                  : 'border border-green-200 bg-green-50 text-green-700'"
               >
-                {{ tracking?.donador_telefono }}
-              </a>
+                {{ seguimientoActivo ? 'Detener Live' : 'Seguimiento Live' }}
+              </button>
             </div>
+          </div>
+        </section>
 
-            <div class="rounded-[8px] border border-[#EBEBEB] bg-[#FAFAFA] px-3 py-3">
-              <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-                Diagnóstico
-              </p>
-              <p class="mt-1 text-[12px] leading-5 text-gray-600">
-                {{ tracking?.diagnostico || 'No especificado' }}
-              </p>
-            </div>
-
+        <!-- CONTACTO Y DETALLES -->
+        <section class="rounded-[8px] border border-[#DADADA] bg-white p-4 shadow-xs space-y-3">
+          <div class="flex items-center justify-between border-b border-[#EBEBEB] pb-2">
+            <span class="text-[11px] font-bold uppercase text-gray-400">Tu Rol: {{ rolTexto }}</span>
+            <span class="text-[11px] font-bold uppercase text-gray-700">{{ tracking?.nombre_estado }}</span>
           </div>
 
+          <div class="rounded-[6px] border border-[#EBEBEB] bg-[#FAFAFA] p-3">
+            <p class="text-[10px] font-bold uppercase text-gray-400">Solicitante</p>
+            <p class="mt-0.5 text-[13px] font-bold text-gray-900">{{ tracking?.receptor_nombre || 'No registrado' }}</p>
+            <a
+              *ngIf="tracking?.receptor_telefono"
+              [href]="'tel:' + tracking?.receptor_telefono"
+              class="mt-2 inline-flex h-8 items-center rounded-[4px] bg-white border border-[#DADADA] px-3 text-[11px] font-bold text-[#9B1A1A] hover:border-[#9B1A1A]"
+            >
+              Llamar: {{ tracking?.receptor_telefono }}
+            </a>
+          </div>
+
+          <div *ngIf="tracking?.donador_nombre" class="rounded-[6px] border border-green-200 bg-green-50 p-3">
+            <p class="text-[10px] font-bold uppercase text-green-700">Donante</p>
+            <p class="mt-0.5 text-[13px] font-bold text-gray-900">{{ tracking?.donador_nombre }}</p>
+            <a
+              *ngIf="tracking?.donador_telefono"
+              [href]="'tel:' + tracking?.donador_telefono"
+              class="mt-2 inline-flex h-8 items-center rounded-[4px] bg-white border border-green-200 px-3 text-[11px] font-bold text-green-700"
+            >
+              Llamar: {{ tracking?.donador_telefono }}
+            </a>
+          </div>
+
+          <div class="rounded-[6px] border border-[#EBEBEB] bg-[#FAFAFA] p-3">
+            <p class="text-[10px] font-bold uppercase text-gray-400">Diagnóstico</p>
+            <p class="mt-1 text-[12px] leading-5 text-gray-600">{{ tracking?.diagnostico || 'No especificado' }}</p>
+          </div>
         </section>
 
       </aside>
@@ -507,149 +226,75 @@
 
   </div>
 
-  <!-- BOTTOM SHEET MÓVIL -->
-  <section class="pointer-events-none fixed bottom-0 left-0 right-0 z-[10000] lg:hidden">
-
-    <div
-      class="pointer-events-auto mb-3 ml-3 overflow-hidden rounded-[20px] border border-[#DADADA] bg-white shadow-2xl transition-all duration-200"
-      [ngClass]="panelMovilAbierto ? 'mr-3' : 'mr-[112px]'"
-    >
-
-      <button
-        type="button"
-        (click)="abrirCerrarPanelMovil()"
-        class="flex min-h-[68px] w-full touch-manipulation items-center justify-between gap-3 px-4 py-3 text-left active:bg-[#F7F7F7]"
-      >
-        <div class="min-w-0">
-          <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B1A1A]">
-            {{ estadoOperacionTexto }}
-          </p>
-
-          <h2 class="mt-0.5 truncate text-[14px] font-black uppercase text-gray-900">
-            {{ tituloDestino }}
-          </h2>
-
-          <p class="mt-0.5 truncate text-[11px] text-gray-400">
-            {{ distanciaTexto }} · {{ duracionTexto }}
-          </p>
+  <!-- PANEL INFERIOR MOVIL -->
+  <section class="fixed bottom-0 left-0 right-0 z-[10000] p-3 lg:hidden">
+    <div class="overflow-hidden rounded-[12px] border border-[#DADADA] bg-white shadow-2xl">
+      <div class="flex items-center justify-between gap-3 px-4 py-3">
+        <div class="min-w-0" (click)="abrirCerrarPanelMovil()">
+          <p class="text-[10px] font-bold uppercase text-[#9B1A1A]">{{ distanciaTexto }} · {{ duracionTexto }}</p>
+          <h2 class="truncate text-[14px] font-black uppercase text-gray-900">{{ tituloDestino }}</h2>
         </div>
 
-        <div class="flex flex-shrink-0 items-center gap-2">
-
-          <span
-            class="hidden rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase min-[380px]:inline-flex"
-            [ngClass]="claseEstadoLive()"
-          >
-            {{ seguimientoActivo ? 'Live' : 'Ruta' }}
-          </span>
-
-          <span class="flex h-11 w-11 items-center justify-center rounded-full bg-[#F4F4F4] text-[22px] font-black text-gray-700">
-            {{ panelMovilAbierto ? '⌄' : '⌃' }}
-          </span>
-
-        </div>
-      </button>
-
-      <div
-        *ngIf="panelMovilAbierto"
-        class="max-h-[54dvh] overflow-y-auto border-t border-[#EBEBEB] px-4 py-4"
-      >
-
-        <div class="grid grid-cols-3 gap-2">
-
-          <div class="rounded-[8px] bg-[#FAFAFA] px-2 py-3 text-center">
-            <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-              Distancia
-            </p>
-            <p class="mt-1 truncate text-[14px] font-black text-[#9B1A1A]">
-              {{ distanciaTexto }}
-            </p>
-          </div>
-
-          <div class="rounded-[8px] bg-[#FAFAFA] px-2 py-3 text-center">
-            <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-              Tiempo
-            </p>
-            <p class="mt-1 truncate text-[14px] font-black text-amber-600">
-              {{ duracionTexto }}
-            </p>
-          </div>
-
-          <div class="rounded-[8px] bg-[#FAFAFA] px-2 py-3 text-center">
-            <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-              Rol
-            </p>
-            <p class="mt-1 truncate text-[14px] font-black text-gray-900">
-              {{ rolTexto }}
-            </p>
-          </div>
-
-        </div>
-
-        <div class="mt-3 grid grid-cols-2 gap-2">
-
-          <button
-            type="button"
-            (click)="calcularRuta()"
-            [disabled]="!puedeTrazarRuta || isCalculandoRuta"
-            class="h-11 touch-manipulation rounded-[7px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Recalcular
-          </button>
-
+        <div class="flex items-center gap-2">
           <button
             type="button"
             (click)="abrirGoogleMaps()"
             [disabled]="!ubicacionHospital"
-            class="h-11 touch-manipulation rounded-[7px] bg-gray-900 px-3 text-[11px] font-bold uppercase tracking-wide text-white disabled:cursor-not-allowed disabled:opacity-50"
+            class="h-10 rounded-[4px] bg-[#9B1A1A] px-3.5 text-[11px] font-bold uppercase text-white"
           >
-            Google Maps
+            Ir con Maps
           </button>
 
           <button
             type="button"
-            (click)="obtenerUbicacionActual(true)"
-            [disabled]="isObteniendoUbicacion"
-            class="h-11 touch-manipulation rounded-[7px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white disabled:cursor-not-allowed disabled:bg-[#C9A0A0]"
+            (click)="abrirCerrarPanelMovil()"
+            class="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[#DADADA] bg-[#FAFAFA] text-base font-black text-gray-700"
           >
-            <span *ngIf="!isObteniendoUbicacion">Mi ubicación</span>
-            <span *ngIf="isObteniendoUbicacion">Buscando...</span>
+            {{ panelMovilAbierto ? '⌄' : '⌃' }}
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="panelMovilAbierto" class="space-y-3 border-t border-[#EBEBEB] px-4 py-3.5">
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            (click)="obtenerUbicacionActual(true)"
+            class="h-10 rounded-[4px] border border-[#CECECE] bg-white text-[11px] font-bold uppercase text-gray-700"
+          >
+            Actualizar GPS
           </button>
 
           <button
             type="button"
             (click)="toggleSeguimiento()"
-            [disabled]="!ubicacionHospital"
-            class="h-11 touch-manipulation rounded-[7px] px-3 text-[11px] font-bold uppercase tracking-wide text-white disabled:cursor-not-allowed disabled:opacity-50"
-            [ngClass]="seguimientoActivo ? 'bg-red-600' : 'bg-green-600'"
+            class="h-10 rounded-[4px] text-[11px] font-bold uppercase text-white"
+            [ngClass]="seguimientoActivo ? 'bg-red-600' : 'bg-green-700'"
           >
-            {{ seguimientoActivo ? 'Detener live' : 'Tracking live' }}
+            {{ seguimientoActivo ? 'Detener Live' : 'Seguimiento Live' }}
           </button>
-
         </div>
 
-        <div class="mt-3 rounded-[8px] bg-[#FAFAFA] px-3 py-3">
-          <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-            Dirección destino
-          </p>
-          <p class="mt-1 text-[12px] leading-5 text-gray-600">
-            {{ direccionDestino }}
-          </p>
-        </div>
+        <p class="text-[12px] text-gray-600">{{ direccionDestino }}</p>
 
-        <div class="mt-3 rounded-[8px] bg-[#FAFAFA] px-3 py-3">
-          <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-            Diagnóstico
-          </p>
-          <p class="mt-1 max-h-24 overflow-y-auto text-[12px] leading-5 text-gray-600">
-            {{ tracking?.diagnostico || 'No especificado' }}
-          </p>
+        <div class="flex flex-wrap gap-2">
+          <a
+            *ngIf="tracking?.receptor_telefono"
+            [href]="'tel:' + tracking?.receptor_telefono"
+            class="inline-flex h-9 items-center rounded-[4px] bg-[#FDF2F2] px-3 text-[11px] font-bold text-[#9B1A1A]"
+          >
+            Llamar Solicitante
+          </a>
+          <a
+            *ngIf="tracking?.donador_telefono"
+            [href]="'tel:' + tracking?.donador_telefono"
+            class="inline-flex h-9 items-center rounded-[4px] bg-green-50 px-3 text-[11px] font-bold text-green-700"
+          >
+            Llamar Donante
+          </a>
         </div>
-
       </div>
-
     </div>
-
   </section>
 
 </main>
