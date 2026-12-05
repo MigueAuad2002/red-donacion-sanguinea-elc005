@@ -1,12 +1,13 @@
 import { CommonModule } from '@angular/common';
 import {
-  Component,
   ChangeDetectorRef,
+  Component,
+  ElementRef,
   NgZone,
+  OnDestroy,
   OnInit,
-  inject,
   ViewChild,
-  ElementRef
+  inject
 } from '@angular/core';
 import {
   ReactiveFormsModule,
@@ -18,15 +19,13 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import {
-  EmergenciasService,
-  CrearEmergenciaRequest
+  CrearEmergenciaRequest,
+  EmergenciasService
 } from '../../../services/emergencias';
-
 import {
   Hospital,
   HospitalesService
 } from '../../../services/hospitales';
-
 import { MapaUbicacionesComponent } from '../../../shared/components/mapa-ubicaciones/mapa-ubicaciones';
 
 type PrioridadEmergencia = 'ALTA' | 'MEDIA' | 'BAJA';
@@ -49,12 +48,11 @@ interface EvidenciaPreview {
   ],
   templateUrl: './emergencias-registrar.html'
 })
-export class EmergenciasRegistrarComponent implements OnInit {
+export class EmergenciasRegistrarComponent implements OnInit, OnDestroy {
   private fb = inject(UntypedFormBuilder);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
   private ngZone = inject(NgZone);
-
   private emergenciasService = inject(EmergenciasService);
   private hospitalesService = inject(HospitalesService);
 
@@ -68,9 +66,7 @@ export class EmergenciasRegistrarComponent implements OnInit {
 
   hospitales: Hospital[] = [];
   hospitalSeleccionado: Hospital | null = null;
-
   prioridades: PrioridadEmergencia[] = ['ALTA', 'MEDIA', 'BAJA'];
-
   evidencias: EvidenciaPreview[] = [];
 
   isLoadingHospitales = false;
@@ -79,7 +75,6 @@ export class EmergenciasRegistrarComponent implements OnInit {
 
   errorMessage = '';
   successMessage = '';
-
   mostrarMapa = true;
 
   @ViewChild('cameraVideo') cameraVideo?: ElementRef<HTMLVideoElement>;
@@ -92,11 +87,23 @@ export class EmergenciasRegistrarComponent implements OnInit {
   private cameraStream: MediaStream | null = null;
   private mediaRecorder: MediaRecorder | null = null;
   private videoChunks: Blob[] = [];
+  private redirectTimeout: ReturnType<typeof setTimeout> | null = null;
 
+  //FUNCION ENCARGADA DE CARGAR LOS HOSPITALES AL INICIALIZAR EL COMPONENTE
   ngOnInit(): void {
     this.cargarHospitales();
   }
 
+  //FUNCION ENCARGADA DE LIBERAR RECURSOS DE CAMARA Y TIMERS AL DESTRUIR EL COMPONENTE
+  ngOnDestroy(): void {
+    this.cerrarCamara();
+    if (this.redirectTimeout !== null) {
+      clearTimeout(this.redirectTimeout);
+      this.redirectTimeout = null;
+    }
+  }
+
+  //FUNCION ENCARGADA DE OBTENER EL LISTADO DE HOSPITALES DISPONIBLES
   cargarHospitales(): void {
     this.isLoadingHospitales = true;
     this.errorMessage = '';
@@ -130,7 +137,7 @@ export class EmergenciasRegistrarComponent implements OnInit {
         error: (err) => {
           this.ngZone.run(() => {
             console.error('Error cargando hospitales:', err);
-            this.errorMessage = err.error?.detail || 'Error al cargar hospitales.';
+            this.errorMessage = err?.error?.detail || 'Error al cargar hospitales.';
             this.hospitales = [];
             this.cdr.detectChanges();
           });
@@ -138,11 +145,12 @@ export class EmergenciasRegistrarComponent implements OnInit {
       });
   }
 
+  //FUNCION ENCARGADA DE SINCRONIZAR COORDENADAS AL SELECCIONAR UN HOSPITAL
   seleccionarHospital(): void {
     const nroHospital = Number(this.form.get('nro_hospital')?.value);
 
     this.hospitalSeleccionado = this.hospitales.find(
-      hospital => Number(hospital.nro_hospital) === nroHospital
+      (hospital) => Number(hospital.nro_hospital) === nroHospital
     ) || null;
 
     if (!this.hospitalSeleccionado) {
@@ -157,11 +165,12 @@ export class EmergenciasRegistrarComponent implements OnInit {
         latitud,
         longitud
       });
-
-      this.reiniciarMapa();
+      this.errorMessage = '';
+      this.cdr.detectChanges();
     }
   }
 
+  //FUNCION ENCARGADA DE OBTENER LA UBICACION GPS ACTUAL DEL USUARIO
   usarUbicacionActual(): void {
     this.errorMessage = '';
 
@@ -181,9 +190,7 @@ export class EmergenciasRegistrarComponent implements OnInit {
             latitud: position.coords.latitude,
             longitud: position.coords.longitude
           });
-
           this.isObteniendoUbicacion = false;
-          this.reiniciarMapa();
           this.cdr.detectChanges();
         });
       },
@@ -203,6 +210,7 @@ export class EmergenciasRegistrarComponent implements OnInit {
     );
   }
 
+  //FUNCION ENCARGADA DE COPIAR LAS COORDENADAS DEL HOSPITAL SELECCIONADO AL FORMULARIO
   usarUbicacionHospital(): void {
     if (!this.hospitalSeleccionado) {
       this.errorMessage = 'Primero selecciona un hospital.';
@@ -223,20 +231,20 @@ export class EmergenciasRegistrarComponent implements OnInit {
       latitud,
       longitud
     });
-
     this.errorMessage = '';
-    this.reiniciarMapa();
+    this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE ACTUALIZAR LATITUD Y LONGITUD EMITIDAS POR EL MAPA
   actualizarCoordenadasDesdeMapa(coordenadas: { latitud: number; longitud: number }): void {
     this.form.patchValue({
       latitud: coordenadas.latitud,
       longitud: coordenadas.longitud
     });
-
     this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE VALIDAR Y LEER ARCHIVOS DE EVIDENCIA SELECCIONADOS
   seleccionarEvidencias(event: Event): void {
     const input = event.target as HTMLInputElement;
     const archivos = Array.from(input.files || []);
@@ -248,19 +256,25 @@ export class EmergenciasRegistrarComponent implements OnInit {
     this.errorMessage = '';
 
     const disponibles = Math.max(0, 3 - this.evidencias.length);
-    const seleccionados = archivos.slice(0, disponibles);
+    if (disponibles === 0) {
+      this.errorMessage = 'Solo puedes adjuntar hasta 3 evidencias.';
+      input.value = '';
+      this.cdr.detectChanges();
+      return;
+    }
 
+    const seleccionados = archivos.slice(0, disponibles);
     if (archivos.length > disponibles) {
       this.errorMessage = 'Solo puedes adjuntar hasta 3 evidencias.';
     }
 
-    seleccionados.forEach((archivo) => {
+    for (const archivo of seleccionados) {
       const esImagen = archivo.type.startsWith('image/');
       const esVideo = archivo.type.startsWith('video/');
 
       if (!esImagen && !esVideo) {
         this.errorMessage = 'Solo se permiten imágenes o videos como evidencia.';
-        return;
+        continue;
       }
 
       const pesoMb = archivo.size / 1024 / 1024;
@@ -270,7 +284,7 @@ export class EmergenciasRegistrarComponent implements OnInit {
         this.errorMessage = esVideo
           ? 'Cada video debe pesar máximo 25 MB.'
           : 'Cada imagen debe pesar máximo 5 MB.';
-        return;
+        continue;
       }
 
       const reader = new FileReader();
@@ -302,16 +316,19 @@ export class EmergenciasRegistrarComponent implements OnInit {
       };
 
       reader.readAsDataURL(archivo);
-    });
+    }
 
     input.value = '';
+    this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE QUITAR UNA EVIDENCIA DE LA VISTA PREVIA POR SU INDICE
   eliminarEvidencia(index: number): void {
     this.evidencias.splice(index, 1);
     this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE VALIDAR Y ENVIAR LA NUEVA EMERGENCIA AL BACKEND
   registrarEmergencia(): void {
     this.errorMessage = '';
     this.successMessage = '';
@@ -325,7 +342,7 @@ export class EmergenciasRegistrarComponent implements OnInit {
 
     const payload: CrearEmergenciaRequest = {
       nro_hospital: Number(this.form.get('nro_hospital')?.value),
-      prioridad: String(this.form.get('prioridad')?.value || 'MEDIA') as any,
+      prioridad: String(this.form.get('prioridad')?.value || 'MEDIA') as PrioridadEmergencia,
       diagnostico: String(this.form.get('diagnostico')?.value || '').trim(),
       latitud: Number(this.form.get('latitud')?.value),
       longitud: Number(this.form.get('longitud')?.value),
@@ -357,8 +374,9 @@ export class EmergenciasRegistrarComponent implements OnInit {
             }
 
             this.successMessage = `Emergencia #${res.nro_emergencia} registrada correctamente.`;
+            this.cdr.detectChanges();
 
-            setTimeout(() => {
+            this.redirectTimeout = setTimeout(() => {
               this.ngZone.run(() => {
                 this.router.navigate(['/emergencias'], {
                   queryParams: {
@@ -367,53 +385,60 @@ export class EmergenciasRegistrarComponent implements OnInit {
                 });
               });
             }, 900);
-
-            this.cdr.detectChanges();
           });
         },
         error: (err) => {
           this.ngZone.run(() => {
             console.error('Error registrando emergencia:', err);
-            this.errorMessage = err.error?.detail || 'Error al registrar la emergencia.';
+            this.errorMessage = err?.error?.detail || 'Error al registrar la emergencia.';
             this.cdr.detectChanges();
           });
         }
       });
   }
 
+  //FUNCION ENCARGADA DE NAVEGAR DE REGRESO AL LISTADO DE EMERGENCIAS
   volverEmergencias(): void {
     this.router.navigate(['/emergencias']);
   }
 
+  //FUNCION ENCARGADA DE NAVEGAR A LA PANTALLA PRINCIPAL HOME
   volverHome(): void {
     this.router.navigate(['/home']);
   }
 
+  //FUNCION ENCARGADA DE RETORNAR LA LATITUD NUMERICA ACTUAL DEL FORMULARIO
   get latitud(): number | null {
     return this.convertirNumero(this.form.get('latitud')?.value);
   }
 
+  //FUNCION ENCARGADA DE RETORNAR LA LONGITUD NUMERICA ACTUAL DEL FORMULARIO
   get longitud(): number | null {
     return this.convertirNumero(this.form.get('longitud')?.value);
   }
 
+  //FUNCION ENCARGADA DE INDICAR SI EXISTEN COORDENADAS VALIDAS SELECCIONADAS
   get tieneCoordenadas(): boolean {
     return this.latitud !== null && this.longitud !== null;
   }
 
+  //FUNCION ENCARGADA DE CONTAR LOS CARACTERES DEL CAMPO DIAGNOSTICO
   get diagnosticoLength(): number {
     return String(this.form.get('diagnostico')?.value || '').length;
   }
 
+  //FUNCION ENCARGADA DE INDICAR SI SE PUEDEN AGREGAR MAS EVIDENCIAS (MAXIMO 3)
   get puedeAdjuntarMas(): boolean {
     return this.evidencias.length < 3;
   }
 
+  //FUNCION ENCARGADA DE VERIFICAR SI UN CONTROL DEL FORMULARIO ES INVALIDO Y FUE TOCADO
   campoInvalido(nombre: string): boolean {
     const control = this.form.get(nombre);
     return !!control && control.invalid && (control.dirty || control.touched);
   }
 
+  //FUNCION ENCARGADA DE DEVOLVER LAS CLASES CSS SEGUN LA PRIORIDAD SELECCIONADA
   clasePrioridad(prioridad: PrioridadEmergencia): string {
     const valor = String(prioridad || '').toUpperCase();
 
@@ -425,13 +450,10 @@ export class EmergenciasRegistrarComponent implements OnInit {
       return 'border-amber-200 bg-amber-50 text-amber-700';
     }
 
-    if (valor === 'BAJA') {
-      return 'border-gray-200 bg-gray-50 text-gray-600';
-    }
-
     return 'border-gray-200 bg-gray-50 text-gray-600';
   }
 
+  //FUNCION ENCARGADA DE FORMATEAR EL TEXTO VISIBLE DE LA PRIORIDAD
   textoPrioridad(prioridad: PrioridadEmergencia): string {
     const valor = String(prioridad || '').toUpperCase();
 
@@ -442,16 +464,17 @@ export class EmergenciasRegistrarComponent implements OnInit {
     return valor;
   }
 
+  //FUNCION ENCARGADA DE DETERMINAR SI UNA EVIDENCIA PREVIA ES IMAGEN
   esImagenPreview(evidencia: EvidenciaPreview): boolean {
     return String(evidencia.tipo_archivo || '').startsWith('image/');
   }
 
+  //FUNCION ENCARGADA DE DETERMINAR SI UNA EVIDENCIA PREVIA ES VIDEO
   esVideoPreview(evidencia: EvidenciaPreview): boolean {
     return String(evidencia.tipo_archivo || '').startsWith('video/');
   }
 
-  
-
+  //FUNCION ENCARGADA DE ABRIR LA CAMARA EN MODO FOTO O VIDEO
   async abrirCamara(modo: 'FOTO' | 'VIDEO'): Promise<void> {
     this.errorMessage = '';
 
@@ -461,7 +484,11 @@ export class EmergenciasRegistrarComponent implements OnInit {
       return;
     }
 
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices ||
+      !navigator.mediaDevices.getUserMedia
+    ) {
       this.errorMessage = 'Tu navegador no permite abrir la cámara desde la aplicación.';
       this.cdr.detectChanges();
       return;
@@ -489,7 +516,6 @@ export class EmergenciasRegistrarComponent implements OnInit {
 
       setTimeout(() => {
         const video = this.cameraVideo?.nativeElement;
-
         if (video && this.cameraStream) {
           video.srcObject = this.cameraStream;
           video.play().catch((error) => {
@@ -497,16 +523,15 @@ export class EmergenciasRegistrarComponent implements OnInit {
           });
         }
       }, 0);
-
     } catch (error) {
       console.error('Error abriendo cámara:', error);
-
       this.errorMessage = 'No se pudo abrir la cámara. Revisa permisos del navegador o usa HTTPS.';
       this.cerrarCamara();
       this.cdr.detectChanges();
     }
   }
 
+  //FUNCION ENCARGADA DE DETENER LA GRABACION Y CERRAR EL MODAL DE CAMARA
   cerrarCamara(): void {
     if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
       this.mediaRecorder.onstop = null;
@@ -524,9 +549,9 @@ export class EmergenciasRegistrarComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE CAPTURAR UNA FOTOGRAFIA DESDE EL VIDEO EN VIVO
   tomarFoto(): void {
     const video = this.cameraVideo?.nativeElement;
-
     if (!video) {
       this.errorMessage = 'No se encontró la cámara activa.';
       this.cdr.detectChanges();
@@ -541,7 +566,6 @@ export class EmergenciasRegistrarComponent implements OnInit {
     canvas.height = alto;
 
     const contexto = canvas.getContext('2d');
-
     if (!contexto) {
       this.errorMessage = 'No se pudo capturar la imagen.';
       this.cdr.detectChanges();
@@ -566,7 +590,6 @@ export class EmergenciasRegistrarComponent implements OnInit {
             `foto-emergencia-${Date.now()}.jpg`,
             'image/jpeg'
           );
-
           this.cerrarCamara();
         });
       },
@@ -575,6 +598,7 @@ export class EmergenciasRegistrarComponent implements OnInit {
     );
   }
 
+  //FUNCION ENCARGADA DE INICIAR LA GRABACION DE VIDEO CON MEDIARECORDER
   iniciarGrabacion(): void {
     if (!this.cameraStream) {
       this.errorMessage = 'No hay cámara activa para grabar.';
@@ -589,7 +613,6 @@ export class EmergenciasRegistrarComponent implements OnInit {
     }
 
     this.videoChunks = [];
-
     const tipoVideo = this.obtenerTipoVideoSoportado();
 
     try {
@@ -606,10 +629,7 @@ export class EmergenciasRegistrarComponent implements OnInit {
       this.mediaRecorder.onstop = () => {
         this.ngZone.run(() => {
           const tipo = this.mediaRecorder?.mimeType || tipoVideo || 'video/webm';
-
-          const blob = new Blob(this.videoChunks, {
-            type: tipo
-          });
+          const blob = new Blob(this.videoChunks, { type: tipo });
 
           this.procesarBlobComoEvidencia(
             blob,
@@ -618,12 +638,10 @@ export class EmergenciasRegistrarComponent implements OnInit {
           );
 
           this.detenerStreamCamara();
-
           this.camaraAbierta = false;
           this.isGrabandoVideo = false;
           this.mediaRecorder = null;
           this.videoChunks = [];
-
           this.cdr.detectChanges();
         });
       };
@@ -631,7 +649,6 @@ export class EmergenciasRegistrarComponent implements OnInit {
       this.mediaRecorder.start();
       this.isGrabandoVideo = true;
       this.cdr.detectChanges();
-
     } catch (error) {
       console.error('Error iniciando grabación:', error);
       this.errorMessage = 'No se pudo iniciar la grabación de video.';
@@ -639,6 +656,7 @@ export class EmergenciasRegistrarComponent implements OnInit {
     }
   }
 
+  //FUNCION ENCARGADA DE DETENER LA GRABACION DE VIDEO EN CURSO
   detenerGrabacion(): void {
     if (!this.mediaRecorder || this.mediaRecorder.state === 'inactive') {
       return;
@@ -649,6 +667,7 @@ export class EmergenciasRegistrarComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE DETENER LAS PISTAS DEL MEDIASTREAM ACTIVO
   private detenerStreamCamara(): void {
     if (this.cameraStream) {
       this.cameraStream.getTracks().forEach((track) => track.stop());
@@ -657,12 +676,12 @@ export class EmergenciasRegistrarComponent implements OnInit {
     this.cameraStream = null;
 
     const video = this.cameraVideo?.nativeElement;
-
     if (video) {
       video.srcObject = null;
     }
   }
 
+  //FUNCION ENCARGADA DE SELECCIONAR UN FORMATO DE VIDEO SOPORTADO POR EL NAVEGADOR
   private obtenerTipoVideoSoportado(): string {
     const tipos = [
       'video/webm;codecs=vp9',
@@ -674,6 +693,7 @@ export class EmergenciasRegistrarComponent implements OnInit {
     return tipos.find((tipo) => MediaRecorder.isTypeSupported(tipo)) || '';
   }
 
+  //FUNCION ENCARGADA DE CONVERTIR UN BLOB CAPTURADO A BASE64 Y AGREGARLO A EVIDENCIAS
   private procesarBlobComoEvidencia(blob: Blob, nombre: string, tipoArchivo: string): void {
     const esVideo = tipoArchivo.startsWith('video/');
     const pesoMb = blob.size / 1024 / 1024;
@@ -683,7 +703,6 @@ export class EmergenciasRegistrarComponent implements OnInit {
       this.errorMessage = esVideo
         ? 'El video grabado supera los 25 MB.'
         : 'La imagen capturada supera los 5 MB.';
-
       this.cdr.detectChanges();
       return;
     }
@@ -693,7 +712,6 @@ export class EmergenciasRegistrarComponent implements OnInit {
     reader.onload = () => {
       this.ngZone.run(() => {
         const resultado = String(reader.result || '');
-
         const base64 = resultado.includes(',')
           ? resultado.split(',')[1]
           : resultado;
@@ -720,36 +738,27 @@ export class EmergenciasRegistrarComponent implements OnInit {
     reader.readAsDataURL(blob);
   }
 
-  trackByHospital(index: number, hospital: Hospital): number {
+  //FUNCION ENCARGADA DE IDENTIFICAR UN HOSPITAL EN *NGFOR POR SU ID
+  trackByHospital(_index: number, hospital: Hospital): number {
     return hospital.nro_hospital;
   }
 
+  //FUNCION ENCARGADA DE IDENTIFICAR UNA EVIDENCIA EN *NGFOR
   trackByEvidencia(index: number, evidencia: EvidenciaPreview): string {
     return `${evidencia.nombre}-${index}`;
   }
 
-  private reiniciarMapa(): void {
-    this.mostrarMapa = false;
-    this.cdr.detectChanges();
-
-    setTimeout(() => {
-      this.ngZone.run(() => {
-        this.mostrarMapa = true;
-        this.cdr.detectChanges();
-      });
-    }, 0);
-  }
-
+  //FUNCION ENCARGADA DE CONVERTIR COORDENADAS A NUMERO SEGURO O NULL
   private convertirNumero(valor: number | string | null | undefined): number | null {
     if (valor === null || valor === undefined || valor === '') {
       return null;
     }
 
     const numero = Number(valor);
-
     return Number.isFinite(numero) ? numero : null;
   }
 
+  //FUNCION ENCARGADA DE GENERAR UN NOMBRE DE ARCHIVO POR DEFECTO SEGUN EL TIPO MIME
   private generarNombreArchivo(tipo: string): string {
     if (tipo.startsWith('video/')) {
       return `video-emergencia-${Date.now()}.mp4`;
