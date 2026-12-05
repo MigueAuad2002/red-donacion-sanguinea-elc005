@@ -45,15 +45,16 @@ export class RegisterComponent {
   mostrarConfirmarPassword = false;
 
   tiposSangre = [
-    { id_sangre: 1, label: 'A+' },
-    { id_sangre: 2, label: 'A-' },
-    { id_sangre: 3, label: 'B+' },
-    { id_sangre: 4, label: 'B-' },
-    { id_sangre: 5, label: 'AB+' },
-    { id_sangre: 6, label: 'AB-' },
-    { id_sangre: 7, label: 'O+' },
-    { id_sangre: 8, label: 'O-' }
+    { id_sangre: 1, label: 'O+' },
+    { id_sangre: 2, label: 'O-' },
+    { id_sangre: 3, label: 'A+' },
+    { id_sangre: 4, label: 'A-' },
+    { id_sangre: 5, label: 'B+' },
+    { id_sangre: 6, label: 'B-' },
+    { id_sangre: 7, label: 'AB+' },
+    { id_sangre: 8, label: 'AB-' }
   ];
+
 
   registerForm: FormGroup = this.fb.group(
     {
