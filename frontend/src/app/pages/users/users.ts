@@ -6,6 +6,8 @@ import { finalize } from 'rxjs/operators';
 import {
   ActualizarUsuarioPayload,
   CrearUsuarioPayload,
+  Rol,
+  TipoSangre,
   Usuario,
   UsersService
 } from '../../services/users';
@@ -22,6 +24,8 @@ export class UsersComponent implements OnInit {
 
   filtro = '';
   usuarios: Usuario[] = [];
+  tiposSangre: TipoSangre[] = [];
+  roles: Rol[] = [];
   cargando = true;
   guardando = false;
 
@@ -55,9 +59,61 @@ export class UsersComponent implements OnInit {
 
   toast: { message: string; type: 'success' | 'error' } | null = null;
 
-  //FUNCION ENCARGADA DE INICIALIZAR LA CARGA DE USUARIOS AL MONTAR EL COMPONENTE
+  //FUNCION ENCARGADA DE CARGAR CATALOGOS Y LISTADO AL INICIAR EL COMPONENTE
   ngOnInit(): void {
+    this.cargarCatalogos();
     this.listarUsuarios();
+  }
+
+  //FUNCION ENCARGADA DE OBTENER TIPOS DE SANGRE Y ROLES DESDE EL BACKEND
+  cargarCatalogos(): void {
+    this.usersService.obtenerTiposSangre().subscribe({
+      next: (data) => {
+        this.tiposSangre = data ?? [];
+        if (this.tiposSangre.length > 0 && !this.nuevoUsuario.id_sangre) {
+          this.nuevoUsuario.id_sangre = this.tiposSangre[0].id_sangre;
+        }
+      },
+      error: (err) => {
+        console.error('Error al cargar tipos de sangre:', err);
+      }
+    });
+
+    this.usersService.obtenerRoles().subscribe({
+      next: (data) => {
+        this.roles = data ?? [];
+        if (this.roles.length > 0 && !this.nuevoUsuario.id_rol) {
+          this.nuevoUsuario.id_rol = this.roles[0].id_rol;
+        }
+      },
+      error: (err) => {
+        console.error('Error al cargar roles:', err);
+      }
+    });
+  }
+
+  //FUNCION ENCARGADA DE RESOLVER EL ID DE ROL DE UN USUARIO PARA EL SELECTOR DE EDICION
+  private resolverIdRol(usuario: Usuario): number {
+    if (usuario.id_rol) {
+      return usuario.id_rol;
+    }
+    const coincidencia = this.roles.find(
+      (r) => r.nombre_rol.toLowerCase() === (usuario.nombre_rol ?? '').toLowerCase()
+    );
+    return coincidencia ? coincidencia.id_rol : (this.roles[0]?.id_rol ?? 1);
+  }
+
+  //FUNCION ENCARGADA DE RESOLVER EL ID DE SANGRE DE UN USUARIO PARA EL SELECTOR DE EDICION
+  private resolverIdSangre(usuario: Usuario): number {
+    if (usuario.id_sangre) {
+      return usuario.id_sangre;
+    }
+    const coincidencia = this.tiposSangre.find(
+      (s) =>
+        s.tipo_sangre.toLowerCase() === (usuario.tipo_sangre ?? '').toLowerCase() &&
+        s.factor_rh.toLowerCase() === (usuario.factor_rh ?? '').toLowerCase()
+    );
+    return coincidencia ? coincidencia.id_sangre : (this.tiposSangre[0]?.id_sangre ?? 1);
   }
 
   //FUNCION ENCARGADA DE FILTRAR USUARIOS POR NOMBRE, CI, ROL O CORREO
@@ -101,7 +157,7 @@ export class UsersComponent implements OnInit {
     this.router.navigate(['/registrar-administrativo']);
   }
 
-  //FUNCION ENCARGADA DE ABRIR EL MODAL DE CREACION RAPIDA DE USUARIO
+  //FUNCION ENCARGADA DE ABRIR EL MODAL DE CREACION CON VALORES POR DEFECTO DE CATALOGO
   abrirModalCrear(): void {
     this.nuevoUsuario = {
       nombre_completo: '',
@@ -111,8 +167,8 @@ export class UsersComponent implements OnInit {
       genero: 'M',
       telefono: '',
       correo: '',
-      id_rol: 1,
-      id_sangre: 1
+      id_rol: this.roles[0]?.id_rol ?? 1,
+      id_sangre: this.tiposSangre[0]?.id_sangre ?? 1
     };
     this.modalCrearAbierto = true;
   }
@@ -141,8 +197,8 @@ export class UsersComponent implements OnInit {
       ci: this.nuevoUsuario.ci.trim(),
       telefono: this.nuevoUsuario.telefono?.trim() || null,
       correo: this.nuevoUsuario.correo?.trim() || null,
-      id_rol: Number(this.nuevoUsuario.id_rol) || 1,
-      id_sangre: Number(this.nuevoUsuario.id_sangre) || 1
+      id_rol: Number(this.nuevoUsuario.id_rol),
+      id_sangre: Number(this.nuevoUsuario.id_sangre)
     };
 
     this.usersService
@@ -172,8 +228,8 @@ export class UsersComponent implements OnInit {
       correo: usuario.correo ?? '',
       genero: usuario.genero || 'M',
       fecha_nacimiento: usuario.fecha_nacimiento || '',
-      id_rol: usuario.id_rol ?? 1,
-      id_sangre: usuario.id_sangre ?? 1,
+      id_rol: this.resolverIdRol(usuario),
+      id_sangre: this.resolverIdSangre(usuario),
       password: ''
     };
     this.modalEditarAbierto = true;
@@ -204,8 +260,8 @@ export class UsersComponent implements OnInit {
       correo: this.formEdicion.correo?.trim() || null,
       genero: this.formEdicion.genero,
       fecha_nacimiento: this.formEdicion.fecha_nacimiento || undefined,
-      id_rol: Number(this.formEdicion.id_rol) || 1,
-      id_sangre: Number(this.formEdicion.id_sangre) || 1
+      id_rol: Number(this.formEdicion.id_rol),
+      id_sangre: Number(this.formEdicion.id_sangre)
     };
 
     if (this.formEdicion.password && this.formEdicion.password.trim() !== '') {

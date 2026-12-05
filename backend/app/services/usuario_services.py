@@ -2,6 +2,16 @@ from werkzeug.security import generate_password_hash
 from app.repos import usuario_repos
 
 
+#FUNCION ENCARGADA DE RETORNAR EL CATALOGO DE TIPOS DE SANGRE
+def obtener_tipos_sangre():
+    return usuario_repos.listar_tipos_sangre()
+
+
+#FUNCION ENCARGADA DE RETORNAR EL CATALOGO DE ROLES DEL SISTEMA
+def obtener_roles():
+    return usuario_repos.listar_roles()
+
+
 #FUNCION ENCARGADA DE VALIDAR Y REGISTRAR UN NUEVO USUARIO
 def registrar_administrativo(data: dict):
     campos_requeridos = ["nombre_completo", "password", "ci", "fecha_nacimiento", "genero", "id_sangre"]

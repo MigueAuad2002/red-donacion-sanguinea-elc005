@@ -2,6 +2,64 @@ from app.classes.postgre import PostgreSQL
 from app.config import Config
 
 
+#FUNCION ENCARGADA DE OBTENER TODOS LOS TIPOS DE SANGRE DISPONIBLES
+def listar_tipos_sangre():
+    db = PostgreSQL()
+    try:
+        db.create_connection()
+
+        query = f"""
+            SELECT
+                id_sangre,
+                tipo_sangre,
+                factor_rh
+            FROM {Config.SCHEMA}.t_tipo_sangre
+            ORDER BY id_sangre ASC;
+        """
+
+        rows = db.execute_query(query, fetchall=True) or []
+
+        return [
+            {
+                "id_sangre": r[0],
+                "tipo_sangre": r[1],
+                "factor_rh": r[2],
+            }
+            for r in rows
+        ]
+    finally:
+        db.close_connection()
+
+
+#FUNCION ENCARGADA DE OBTENER TODOS LOS ROLES DISPONIBLES EN EL SISTEMA
+def listar_roles():
+    db = PostgreSQL()
+    try:
+        db.create_connection()
+
+        query = f"""
+            SELECT
+                id_rol,
+                nombre_rol,
+                descripcion
+            FROM {Config.SCHEMA}.t_rol
+            ORDER BY id_rol ASC;
+        """
+
+        rows = db.execute_query(query, fetchall=True) or []
+
+        return [
+            {
+                "id_rol": r[0],
+                "nombre_rol": r[1],
+                "descripcion": r[2],
+            }
+            for r in rows
+        ]
+    finally:
+        db.close_connection()
+
+
 #FUNCION ENCARGADA DE CONSULTAR UN USUARIO ACTIVO POR SU CARNET DE IDENTIDAD
 def obtener_usuario_ci(ci: str):
     db = PostgreSQL()

@@ -4,6 +4,24 @@ from app.services import usuario_services
 router = APIRouter(tags=["USUARIOS"])
 
 
+#FUNCION ENCARGADA DE EXPONER LOS TIPOS DE SANGRE DISPONIBLES
+@router.get("/tipos-sangre")
+def obtener_tipos_sangre():
+    try:
+        return usuario_services.obtener_tipos_sangre()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error interno del servidor: {str(e)}")
+
+
+#FUNCION ENCARGADA DE EXPONER LOS ROLES DISPONIBLES
+@router.get("/roles")
+def obtener_roles():
+    try:
+        return usuario_services.obtener_roles()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error interno del servidor: {str(e)}")
+
+
 #FUNCION ENCARGADA DE CREAR UN NUEVO USUARIO EN EL SISTEMA
 @router.post("/")
 def crear_usuario(data: dict = Body(...)):

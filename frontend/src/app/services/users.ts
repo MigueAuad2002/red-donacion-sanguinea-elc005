@@ -4,6 +4,18 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth';
 
+export interface TipoSangre {
+  id_sangre: number;
+  tipo_sangre: string;
+  factor_rh: string;
+}
+
+export interface Rol {
+  id_rol: number;
+  nombre_rol: string;
+  descripcion?: string | null;
+}
+
 export interface Usuario {
   nro_usuario: number;
   nombre_completo: string;
@@ -59,6 +71,20 @@ export class UsersService {
     const token = this.authService.getToken();
     return new HttpHeaders({
       Authorization: `Bearer ${token ?? ''}`
+    });
+  }
+
+  //FUNCION ENCARGADA DE OBTENER LOS TIPOS DE SANGRE DESDE EL BACKEND
+  obtenerTiposSangre(): Observable<TipoSangre[]> {
+    return this.http.get<TipoSangre[]>(`${this.apiUrl}/tipos-sangre`, {
+      headers: this.getHeaders()
+    });
+  }
+
+  //FUNCION ENCARGADA DE OBTENER LOS ROLES DISPONIBLES DESDE EL BACKEND
+  obtenerRoles(): Observable<Rol[]> {
+    return this.http.get<Rol[]>(`${this.apiUrl}/roles`, {
+      headers: this.getHeaders()
     });
   }
 

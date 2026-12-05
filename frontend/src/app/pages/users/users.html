@@ -289,16 +289,18 @@
 
           <div>
             <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
-              ID Sangre *
+              Tipo de sangre *
             </label>
-            <input
-              type="number"
-              min="1"
+            <select
               name="crear_sangre"
               [(ngModel)]="nuevoUsuario.id_sangre"
               required
-              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
-            />
+              class="w-full rounded-[4px] border border-[#DADADA] bg-white px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            >
+              <option *ngFor="let s of tiposSangre" [ngValue]="s.id_sangre">
+                {{ s.tipo_sangre }}{{ s.factor_rh }}
+              </option>
+            </select>
           </div>
         </div>
 
@@ -329,15 +331,17 @@
 
           <div>
             <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
-              ID Rol
+              Rol
             </label>
-            <input
-              type="number"
-              min="1"
+            <select
               name="crear_rol"
               [(ngModel)]="nuevoUsuario.id_rol"
-              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
-            />
+              class="w-full rounded-[4px] border border-[#DADADA] bg-white px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            >
+              <option *ngFor="let r of roles" [ngValue]="r.id_rol">
+                {{ r.nombre_rol }}
+              </option>
+            </select>
           </div>
         </div>
 
@@ -457,28 +461,32 @@
 
           <div>
             <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
-              ID Rol
+              Rol
             </label>
-            <input
-              type="number"
-              min="1"
+            <select
               name="editar_rol"
               [(ngModel)]="formEdicion.id_rol"
-              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
-            />
+              class="w-full rounded-[4px] border border-[#DADADA] bg-white px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            >
+              <option *ngFor="let r of roles" [ngValue]="r.id_rol">
+                {{ r.nombre_rol }}
+              </option>
+            </select>
           </div>
 
           <div>
             <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
-              ID Sangre
+              Tipo de sangre
             </label>
-            <input
-              type="number"
-              min="1"
+            <select
               name="editar_sangre"
               [(ngModel)]="formEdicion.id_sangre"
-              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
-            />
+              class="w-full rounded-[4px] border border-[#DADADA] bg-white px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            >
+              <option *ngFor="let s of tiposSangre" [ngValue]="s.id_sangre">
+                {{ s.tipo_sangre }}{{ s.factor_rh }}
+              </option>
+            </select>
           </div>
         </div>
 
