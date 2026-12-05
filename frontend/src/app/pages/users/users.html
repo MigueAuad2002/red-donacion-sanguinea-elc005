@@ -1,85 +1,102 @@
 <main class="min-h-dvh bg-[#EBEBEB] px-4 py-6 sm:px-6 lg:px-8">
 
+  <!-- TOAST -->
+  <div
+    *ngIf="toast"
+    [ngClass]="toast.type === 'error'
+      ? 'border-l-[#9B1A1A] bg-[#FDF2F2] text-[#7A1A1A]'
+      : 'border-l-emerald-700 bg-white text-gray-900'"
+    class="fixed right-4 top-4 z-50 rounded-[4px] border border-[#DADADA] border-l-[3px] px-4 py-3 text-sm font-medium shadow-md"
+  >
+    {{ toast.message }}
+  </div>
+
   <div class="mx-auto w-full max-w-7xl">
 
     <!-- HEADER -->
-   <section class="mb-6 overflow-hidden rounded-[4px] border border-[#DADADA] bg-white">
+    <section class="mb-6 overflow-hidden rounded-[4px] border border-[#DADADA] bg-white">
 
-  <div class="bg-[#9B1A1A] px-5 py-5 sm:px-7">
-    <h1 class="text-[15px] font-bold uppercase tracking-wide text-white">
-      Gestión de Usuarios
-    </h1>
-    <p class="mt-0.5 text-[12px] text-white/60">
-      Lista de usuarios registrados en el sistema
-    </p>
-  </div>
+      <div class="bg-[#9B1A1A] px-5 py-5 sm:px-7">
+        <h1 class="text-[15px] font-bold uppercase tracking-wide text-white">
+          Gestión de Usuarios
+        </h1>
+        <p class="mt-0.5 text-[12px] text-white/60">
+          Administración completa de usuarios registrados en el sistema
+        </p>
+      </div>
 
-  <!-- ACCIONES -->
-  <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <!-- ACCIONES -->
+      <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
 
-    <input
-      type="text"
-      [(ngModel)]="filtro"
-      placeholder="Buscar por nombre o CI..."
-      class="w-full sm:max-w-sm rounded-[4px] border border-[#DADADA] bg-white px-4 py-2 text-sm shadow-sm outline-none focus:border-[#9B1A1A]"
-    />
+        <input
+          type="text"
+          [(ngModel)]="filtro"
+          placeholder="Buscar por nombre, CI, rol o correo..."
+          class="w-full rounded-[4px] border border-[#DADADA] bg-white px-4 py-2 text-sm shadow-sm outline-none focus:border-[#9B1A1A] sm:max-w-sm"
+        />
 
-   <div class="flex items-center gap-2">
-  
-  <button
-    type="button"
-    (click)="irVolver()"
-    class="h-10 rounded-[3px] bg-[#9B1A1A] px-10 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-[#7A1515]"
-  >
-    Volver
-  </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            (click)="irVolver()"
+            class="h-10 rounded-[3px] border border-[#CECECE] bg-white px-5 text-[11px] font-bold uppercase tracking-wide text-gray-700 hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
+          >
+            Volver
+          </button>
 
-  <button
-    type="button"
-    (click)="irRegistrar()"
-    class="h-10 rounded-[3px] bg-[#9B1A1A] px-4 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-[#7A1515]"
-  >
-    + Registrar Usuario
-  </button>
+          <button
+            type="button"
+            (click)="abrirModalCrear()"
+            class="h-10 rounded-[3px] bg-[#9B1A1A] px-4 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-[#7A1515]"
+          >
+            + Nuevo Usuario
+          </button>
 
-</div>
+          <button
+            type="button"
+            (click)="irRegistrar()"
+            class="h-10 rounded-[3px] bg-[#7A1515] px-4 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-[#5E0F0F]"
+          >
+            Registro Administrativo
+          </button>
+        </div>
 
-  </div>
+      </div>
 
-  <!-- ESTADÍSTICAS -->
-  <div class="grid gap-4 px-5 pb-5 sm:grid-cols-3">
+      <!-- ESTADÍSTICAS -->
+      <div class="grid gap-4 px-5 pb-5 sm:grid-cols-3">
 
-    <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FAFAFA] px-4 py-3">
-      <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
-        Total usuarios
-      </p>
-      <p class="mt-1 text-[22px] font-bold text-gray-900">
-        {{ usuarios.length }}
-      </p>
-    </div>
+        <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FAFAFA] px-4 py-3">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
+            Total usuarios
+          </p>
+          <p class="mt-1 text-[22px] font-bold text-gray-900">
+            {{ usuarios.length }}
+          </p>
+        </div>
 
-    <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FAFAFA] px-4 py-3">
-      <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
-        Estado
-      </p>
-      <p class="mt-1 text-[13px] font-bold uppercase text-gray-900">
-        {{ cargando ? 'Cargando' : 'Activo' }}
-      </p>
-    </div>
+        <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FAFAFA] px-4 py-3">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
+            Estado
+          </p>
+          <p class="mt-1 text-[13px] font-bold uppercase text-gray-900">
+            {{ cargando ? 'Cargando' : 'Activo' }}
+          </p>
+        </div>
 
-    <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FAFAFA] px-4 py-3">
-      <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
-        Módulo
-      </p>
-      <p class="mt-1 text-[13px] font-bold uppercase text-gray-900">
-        Administración
-      </p>
-    </div>
+        <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FAFAFA] px-4 py-3">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
+            Módulo
+          </p>
+          <p class="mt-1 text-[13px] font-bold uppercase text-gray-900">
+            Administración
+          </p>
+        </div>
 
-  </div>
+      </div>
 
-</section>
- 
+    </section>
+
     <!-- LOADING -->
     <div *ngIf="cargando" class="rounded-[4px] border border-[#DADADA] bg-white p-5">
       <p class="text-sm text-gray-600">Cargando usuarios...</p>
@@ -87,7 +104,7 @@
 
     <!-- TABLA -->
     <section
-      *ngIf="!cargando && usuarios && usuarios.length > 0"
+      *ngIf="!cargando && usuarios && usuariosFiltrados.length > 0"
       class="overflow-hidden rounded-[4px] border border-[#DADADA] bg-white"
     >
 
@@ -105,9 +122,10 @@
               <th class="px-5 py-3">ID</th>
               <th class="px-5 py-3">Nombre</th>
               <th class="px-5 py-3">CI</th>
+              <th class="px-5 py-3">Teléfono / Correo</th>
               <th class="px-5 py-3">Rol</th>
               <th class="px-5 py-3">Sangre</th>
-          
+              <th class="px-5 py-3 text-right">Acciones</th>
             </tr>
           </thead>
 
@@ -115,9 +133,9 @@
 
             <tr
               *ngFor="let u of usuariosFiltrados"
-              class="hover:bg-[#FAFAFA] transition"
+              class="transition hover:bg-[#FAFAFA]"
             >
-              <td class="px-5 py-3 text-sm text-gray-900">
+              <td class="whitespace-nowrap px-5 py-3 text-sm text-gray-900">
                 {{ u.nro_usuario }}
               </td>
 
@@ -125,19 +143,42 @@
                 {{ u.nombre_completo }}
               </td>
 
-              <td class="px-5 py-3 text-sm text-gray-600">
+              <td class="whitespace-nowrap px-5 py-3 text-sm text-gray-600">
                 {{ u.ci }}
               </td>
 
-              <td class="px-5 py-3 text-sm text-gray-600 uppercase">
+              <td class="px-5 py-3 text-sm text-gray-600">
+                <div>{{ u.telefono || 'Sin teléfono' }}</div>
+                <div class="text-xs text-gray-400">{{ u.correo || 'Sin correo' }}</div>
+              </td>
+
+              <td class="whitespace-nowrap px-5 py-3 text-sm uppercase text-gray-600">
                 {{ u.nombre_rol }}
               </td>
 
-              <td class="px-5 py-3 text-sm font-bold text-[#9B1A1A]">
+              <td class="whitespace-nowrap px-5 py-3 text-sm font-bold text-[#9B1A1A]">
                 {{ u.tipo_sangre }}{{ u.factor_rh }}
               </td>
 
-            
+              <td class="whitespace-nowrap px-5 py-3 text-right text-sm">
+                <div class="inline-flex items-center gap-2">
+                  <button
+                    type="button"
+                    (click)="abrirModalEditar(u)"
+                    class="rounded-[3px] border border-[#DADADA] bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-gray-700 hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
+                  >
+                    Editar
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="eliminarUsuario(u.nro_usuario)"
+                    class="rounded-[3px] bg-[#9B1A1A] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-[#7A1515]"
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              </td>
             </tr>
 
           </tbody>
@@ -157,11 +198,308 @@
           No hay usuarios registrados
         </h2>
         <p class="mt-1 text-[13px] text-[#7A1A1A]">
-          Aún no existen usuarios en el sistema.
+          Aún no existen usuarios o no hay coincidencias con el filtro.
         </p>
       </div>
     </section>
 
+  </div>
+
+  <!-- MODAL CREAR USUARIO -->
+  <div
+    *ngIf="modalCrearAbierto"
+    class="fixed inset-0 z-40 flex items-center justify-center bg-black/50 px-4"
+  >
+    <div class="w-full max-w-lg overflow-hidden rounded-[4px] border border-[#DADADA] bg-white shadow-lg">
+      <div class="bg-[#9B1A1A] px-5 py-4">
+        <h2 class="text-[14px] font-bold uppercase tracking-wide text-white">
+          Registrar Usuario
+        </h2>
+      </div>
+
+      <form (ngSubmit)="guardarNuevoUsuario()" class="space-y-4 p-5">
+        <div>
+          <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+            Nombre completo *
+          </label>
+          <input
+            type="text"
+            name="crear_nombre"
+            [(ngModel)]="nuevoUsuario.nombre_completo"
+            required
+            class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+          />
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              CI *
+            </label>
+            <input
+              type="text"
+              name="crear_ci"
+              [(ngModel)]="nuevoUsuario.ci"
+              required
+              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            />
+          </div>
+
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              Contraseña *
+            </label>
+            <input
+              type="password"
+              name="crear_password"
+              [(ngModel)]="nuevoUsuario.password"
+              required
+              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            />
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              Fecha nacimiento *
+            </label>
+            <input
+              type="date"
+              name="crear_fecha_nac"
+              [(ngModel)]="nuevoUsuario.fecha_nacimiento"
+              required
+              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            />
+          </div>
+
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              Género
+            </label>
+            <select
+              name="crear_genero"
+              [(ngModel)]="nuevoUsuario.genero"
+              class="w-full rounded-[4px] border border-[#DADADA] bg-white px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            >
+              <option value="M">Masculino (M)</option>
+              <option value="F">Femenino (F)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              ID Sangre *
+            </label>
+            <input
+              type="number"
+              min="1"
+              name="crear_sangre"
+              [(ngModel)]="nuevoUsuario.id_sangre"
+              required
+              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            />
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              Teléfono
+            </label>
+            <input
+              type="text"
+              name="crear_telefono"
+              [(ngModel)]="nuevoUsuario.telefono"
+              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            />
+          </div>
+
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              Correo
+            </label>
+            <input
+              type="email"
+              name="crear_correo"
+              [(ngModel)]="nuevoUsuario.correo"
+              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            />
+          </div>
+
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              ID Rol
+            </label>
+            <input
+              type="number"
+              min="1"
+              name="crear_rol"
+              [(ngModel)]="nuevoUsuario.id_rol"
+              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-[#EBEBEB] pt-4">
+          <button
+            type="button"
+            (click)="cerrarModalCrear()"
+            class="h-10 rounded-[3px] border border-[#DADADA] bg-white px-4 text-[11px] font-bold uppercase tracking-wide text-gray-700 hover:bg-[#FAFAFA]"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            [disabled]="guardando"
+            class="h-10 rounded-[3px] bg-[#9B1A1A] px-5 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-[#7A1515] disabled:opacity-60"
+          >
+            {{ guardando ? 'Guardando...' : 'Guardar' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR USUARIO -->
+  <div
+    *ngIf="modalEditarAbierto"
+    class="fixed inset-0 z-40 flex items-center justify-center bg-black/50 px-4"
+  >
+    <div class="w-full max-w-lg overflow-hidden rounded-[4px] border border-[#DADADA] bg-white shadow-lg">
+      <div class="bg-[#9B1A1A] px-5 py-4">
+        <h2 class="text-[14px] font-bold uppercase tracking-wide text-white">
+          Editar Usuario #{{ formEdicion.nro_usuario }}
+        </h2>
+      </div>
+
+      <form (ngSubmit)="guardarEdicionUsuario()" class="space-y-4 p-5">
+        <div>
+          <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+            Nombre completo *
+          </label>
+          <input
+            type="text"
+            name="editar_nombre"
+            [(ngModel)]="formEdicion.nombre_completo"
+            required
+            class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+          />
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              CI
+            </label>
+            <input
+              type="text"
+              name="editar_ci"
+              [(ngModel)]="formEdicion.ci"
+              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            />
+          </div>
+
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              Nueva contraseña (opcional)
+            </label>
+            <input
+              type="password"
+              name="editar_password"
+              [(ngModel)]="formEdicion.password"
+              placeholder="Dejar vacío para mantener"
+              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            />
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              Teléfono
+            </label>
+            <input
+              type="text"
+              name="editar_telefono"
+              [(ngModel)]="formEdicion.telefono"
+              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            />
+          </div>
+
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              Correo
+            </label>
+            <input
+              type="email"
+              name="editar_correo"
+              [(ngModel)]="formEdicion.correo"
+              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            />
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              Género
+            </label>
+            <select
+              name="editar_genero"
+              [(ngModel)]="formEdicion.genero"
+              class="w-full rounded-[4px] border border-[#DADADA] bg-white px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            >
+              <option value="M">Masculino (M)</option>
+              <option value="F">Femenino (F)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              ID Rol
+            </label>
+            <input
+              type="number"
+              min="1"
+              name="editar_rol"
+              [(ngModel)]="formEdicion.id_rol"
+              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            />
+          </div>
+
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              ID Sangre
+            </label>
+            <input
+              type="number"
+              min="1"
+              name="editar_sangre"
+              [(ngModel)]="formEdicion.id_sangre"
+              class="w-full rounded-[4px] border border-[#DADADA] px-3 py-2 text-sm outline-none focus:border-[#9B1A1A]"
+            />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-[#EBEBEB] pt-4">
+          <button
+            type="button"
+            (click)="cerrarModalEditar()"
+            class="h-10 rounded-[3px] border border-[#DADADA] bg-white px-4 text-[11px] font-bold uppercase tracking-wide text-gray-700 hover:bg-[#FAFAFA]"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            [disabled]="guardando"
+            class="h-10 rounded-[3px] bg-[#9B1A1A] px-5 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-[#7A1515] disabled:opacity-60"
+          >
+            {{ guardando ? 'Guardando...' : 'Guardar cambios' }}
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 
 </main>
