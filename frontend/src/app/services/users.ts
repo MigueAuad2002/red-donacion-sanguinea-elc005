@@ -11,71 +11,79 @@ export interface Usuario {
   fecha_nacimiento: string;
   genero: string;
   telefono: string | null;
-  correo: string;
+  correo: string | null;
   estado: boolean;
+  id_rol?: number;
   nombre_rol: string;
+  id_sangre?: number;
   tipo_sangre: string;
   factor_rh: string;
+}
+
+export interface CrearUsuarioPayload {
+  nombre_completo: string;
+  password: string;
+  ci: string;
+  fecha_nacimiento: string;
+  genero: string;
+  telefono?: string | null;
+  correo?: string | null;
+  id_rol?: number;
+  id_sangre: number;
+}
+
+export interface ActualizarUsuarioPayload {
+  nombre_completo?: string;
+  password?: string;
+  ci?: string;
+  fecha_nacimiento?: string;
+  genero?: string;
+  telefono?: string | null;
+  correo?: string | null;
+  id_rol?: number;
+  id_sangre?: number;
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class UsersService {
-
   private http = inject(HttpClient);
   private authService = inject(AuthService);
 
   private baseUrl = environment.apiUrl.replace(/\/$/, '');
   private apiUrl = `${this.baseUrl}/users`;
 
+  //FUNCION ENCARGADA DE CONSTRUIR LAS CABECERAS DE AUTORIZACION BEARER
   private getHeaders(): HttpHeaders {
     const token = this.authService.getToken();
-
     return new HttpHeaders({
       Authorization: `Bearer ${token ?? ''}`
     });
   }
 
-// LISTAR
-obtenerUsuarios(): Observable<Usuario[]> {
-  return this.http.get<Usuario[]>(
-    this.apiUrl,
-    { headers: this.getHeaders() }
-  );
-}
+  //FUNCION ENCARGADA DE LISTAR TODOS LOS USUARIOS DESDE EL BACKEND
+  obtenerUsuarios(): Observable<Usuario[]> {
+    return this.http.get<Usuario[]>(`${this.apiUrl}/`, { headers: this.getHeaders() });
+  }
 
-// UNO
-obtenerUsuario(id: number): Observable<Usuario> {
-  return this.http.get<Usuario>(
-    `${this.apiUrl}/${id}`,
-    { headers: this.getHeaders() }
-  );
-}
+  //FUNCION ENCARGADA DE OBTENER UN USUARIO POR SU IDENTIFICADOR
+  obtenerUsuario(id: number): Observable<Usuario> {
+    return this.http.get<Usuario>(`${this.apiUrl}/${id}`, { headers: this.getHeaders() });
+  }
 
-// CREAR
-crearUsuario(data: any): Observable<any> {
-  return this.http.post(
-    this.apiUrl,
-    data,
-    { headers: this.getHeaders() }
-  );
-}
+  //FUNCION ENCARGADA DE REGISTRAR UN NUEVO USUARIO EN EL BACKEND
+  crearUsuario(data: CrearUsuarioPayload): Observable<any> {
+    return this.http.post(`${this.apiUrl}/`, data, { headers: this.getHeaders() });
+  }
 
-// ACTUALIZAR
-actualizarUsuario(id: number, data: any): Observable<any> {
-  return this.http.put(
-    `${this.apiUrl}/${id}`,
-    data,
-    { headers: this.getHeaders() }
-  );
-}
+  //FUNCION ENCARGADA DE ACTUALIZAR LOS DATOS DE UN USUARIO EXISTENTE
+  actualizarUsuario(id: number, data: ActualizarUsuarioPayload): Observable<any> {
+    return this.http.put(`${this.apiUrl}/${id}`, data, { headers: this.getHeaders() });
+  }
 
-// ELIMINAR
-eliminarUsuario(id: number): Observable<any> {
-  return this.http.delete(
-    `${this.apiUrl}/${id}`,
-    { headers: this.getHeaders() }
-  );
-}
+  //FUNCION ENCARGADA DE ELIMINAR LOGICAMENTE UN USUARIO POR SU IDENTIFICADOR
+  eliminarUsuario(id: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/${id}`, { headers: this.getHeaders() });
+  }
 }

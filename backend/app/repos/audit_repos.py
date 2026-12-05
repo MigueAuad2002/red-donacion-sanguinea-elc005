@@ -2,12 +2,7 @@ from app.classes.postgre import PostgreSQL
 from app.config import Config
 
 
-def obtener_bitacora(limite: int = 50):
-    """
-    Obtiene los registros más recientes de la bitácora (del más nuevo al más antiguo)
-    respetando la estructura esperada por el frontend.
-    """
-    limite_seguro = max(1, min(int(limite), 500))
+def obtener_bitacora():
     db = PostgreSQL()
     try:
         db.create_connection()
@@ -23,10 +18,10 @@ def obtener_bitacora(limite: int = 50):
             INNER JOIN {Config.SCHEMA}.t_usuario b
                 ON a.nro_usuario = b.nro_usuario
             ORDER BY a.nro_log DESC
-            LIMIT %s;
+            LIMIT 30;
         """
 
-        rows = db.execute_query(query, params=(limite_seguro,), fetchall=True) or []
+        rows = db.execute_query(query, fetchall=True) or []
 
         return [
             {
@@ -43,10 +38,6 @@ def obtener_bitacora(limite: int = 50):
 
 
 def registrar_evento(accion: str, descripcion: str, nro_usuario: int):
-    """
-    Registra un evento en t_bitacora mediante una conexión independiente y autónoma.
-    Diseñado para tolerar fallos sin interrumpir el flujo principal del usuario.
-    """
     if nro_usuario is None:
         print("ADVERTENCIA [Bitácora]: nro_usuario es None; se omite registro de auditoría.")
         return False
