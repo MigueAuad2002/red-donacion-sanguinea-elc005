@@ -23,6 +23,7 @@ class PostgreSQL():
             )
 
             self.cur=self.conn.cursor()
+            self.cur.execute("SET TIME ZONE 'America/La_Paz';")
             print('CONEXION EXITOSA')
         except Exception as e:
             print(f'ERROR DE CONEXION A LA DB: {e}')
