@@ -1,32 +1,29 @@
 import { CommonModule } from '@angular/common';
 import {
-  Component,
-  OnInit,
-  OnDestroy,
   ChangeDetectorRef,
+  Component,
   NgZone,
+  OnDestroy,
+  OnInit,
   inject
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
+import { AuthService } from '../../../services/auth';
 import {
-  EmergenciasService,
   EmergenciaCompatible,
+  EmergenciasService,
   MiEmergencia
 } from '../../../services/emergencias';
 
-import { AuthService } from '../../../services/auth';
-
 type VistaEmergencias = 'COMPATIBLES' | 'MIS_EMERGENCIAS';
-
 type PrioridadEmergencia = 'ALTA' | 'MEDIA' | 'BAJA' | string;
-
 type EstadoEmergencia =
   | 'BUSCANDO_DONANTES'
   | 'EN_PROCESO'
-  | 'ATENDIDA'
+  | 'COMPLETADA'
   | 'CANCELADA'
   | 'DESCONOCIDO';
 
@@ -89,6 +86,7 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
   private emergenciasService = inject(EmergenciasService);
   private authService = inject(AuthService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
   private ngZone = inject(NgZone);
 
@@ -129,24 +127,37 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
 
   private cooldownInterval: ReturnType<typeof setInterval> | null = null;
 
+  //FUNCION ENCARGADA DE INICIALIZAR LA VISTA, DETECTAR REDIRECCIONES Y CARGAR DATOS
   ngOnInit(): void {
     this.cargarRolUsuario();
-    this.cargarDatos();
+
+    const creada = this.route.snapshot.queryParamMap.get('creada');
+    if (creada) {
+      this.vistaSeleccionada = 'MIS_EMERGENCIAS';
+      this.successMessage = `Solicitud #${creada} publicada. Notificando a donantes compatibles.`;
+    }
+
+    this.cargarDatos(false);
     this.cargarCooldownDonacion();
   }
 
+  //FUNCION ENCARGADA DE LIMPIAR INTERVALOS AL DESTRUIR EL COMPONENTE
   ngOnDestroy(): void {
     this.detenerRelojCooldown();
   }
 
-  cargarDatos(): void {
-    this.errorMessage = '';
-    this.successMessage = '';
+  //FUNCION ENCARGADA DE CARGAR FEED COMPATIBLE Y EMERGENCIAS PERSONALES
+  cargarDatos(limpiarAlertas = true): void {
+    if (limpiarAlertas) {
+      this.errorMessage = '';
+      this.successMessage = '';
+    }
 
     this.cargarEmergenciasCompatibles();
     this.cargarMisEmergencias();
   }
 
+  //FUNCION ENCARGADA DE CONSULTAR EL ESTADO DE VEDA DE DONACION DEL USUARIO
   cargarCooldownDonacion(): void {
     this.isLoadingCooldown = true;
     this.errorCooldown = '';
@@ -187,10 +198,9 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.ngZone.run(() => {
-            console.error('Error cargando cooldown:', err);
             this.cooldownDonacion = null;
             this.cooldownSegundosRestantes = 0;
-            this.errorCooldown = err.error?.detail || 'Error al consultar tu cooldown de donación.';
+            this.errorCooldown = err?.error?.detail || 'Error al consultar tu cooldown de donación.';
             this.detenerRelojCooldown();
             this.cdr.detectChanges();
           });
@@ -198,6 +208,7 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
       });
   }
 
+  //FUNCION ENCARGADA DE OBTENER LAS EMERGENCIAS COMPATIBLES PARA DONAR
   cargarEmergenciasCompatibles(): void {
     this.isLoadingCompatibles = true;
     this.cdr.detectChanges();
@@ -222,18 +233,15 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
             }
 
             this.miSangre = res.mi_sangre || '';
-
             this.emergenciasCompatibles = (res.emergencias || []).map((emergencia) =>
               this.mapearEmergenciaCompatible(emergencia)
             );
-
             this.cdr.detectChanges();
           });
         },
         error: (err) => {
           this.ngZone.run(() => {
-            console.error('Error cargando emergencias compatibles:', err);
-            this.errorMessage = err.error?.detail || 'Error al cargar emergencias compatibles.';
+            this.errorMessage = err?.error?.detail || 'Error al cargar emergencias compatibles.';
             this.emergenciasCompatibles = [];
             this.cdr.detectChanges();
           });
@@ -241,6 +249,7 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
       });
   }
 
+  //FUNCION ENCARGADA DE OBTENER EL HISTORIAL PERSONAL DE SOLICITUDES Y DONACIONES
   cargarMisEmergencias(): void {
     this.isLoadingMisEmergencias = true;
     this.cdr.detectChanges();
@@ -266,13 +275,11 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
             this.misEmergencias = (res.emergencias || []).map((emergencia) =>
               this.mapearMiEmergencia(emergencia)
             );
-
             this.cdr.detectChanges();
           });
         },
-        error: (err) => {
+        error: () => {
           this.ngZone.run(() => {
-            console.error('Error cargando mis emergencias:', err);
             this.misEmergencias = [];
             this.cdr.detectChanges();
           });
@@ -280,13 +287,14 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
       });
   }
 
+  //FUNCION ENCARGADA DE ACEPTAR UNA EMERGENCIA Y REDIRIGIR A MIS EMERGENCIAS
   aceptarEmergencia(emergencia: EmergenciaVista): void {
     if (!emergencia.puedeAceptar || emergencia.aceptando) {
       return;
     }
 
     if (this.cooldownActivo) {
-      this.errorMessage = `No puedes aceptar una emergencia todavía. Podrás volver a donar en ${this.tiempoCooldownTexto}.`;
+      this.errorMessage = `Aún estás en periodo de recuperación. Podrás donar en ${this.tiempoCooldownTexto}.`;
       this.successMessage = '';
       this.cdr.detectChanges();
       return;
@@ -315,10 +323,9 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
               return;
             }
 
-            this.successMessage = res.message || 'Emergencia aceptada correctamente.';
-
+            this.successMessage = res.message || 'Compromiso registrado. Dirígete al hospital asignado.';
             this.emergenciasCompatibles = this.emergenciasCompatibles.filter(
-              item => item.nro_emergencia !== emergencia.nro_emergencia
+              (item) => item.nro_emergencia !== emergencia.nro_emergencia
             );
 
             this.emergenciaSeleccionada = null;
@@ -328,14 +335,12 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
             this.cargarEmergenciasCompatibles();
             this.cargarMisEmergencias();
             this.cargarCooldownDonacion();
-
             this.cdr.detectChanges();
           });
         },
         error: (err) => {
           this.ngZone.run(() => {
-            console.error('Error aceptando emergencia:', err);
-            this.errorMessage = err.error?.detail || 'Error al aceptar la emergencia.';
+            this.errorMessage = err?.error?.detail || 'Error al aceptar la emergencia.';
             this.cargarCooldownDonacion();
             this.cdr.detectChanges();
           });
@@ -343,14 +348,13 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
       });
   }
 
+  //FUNCION ENCARGADA DE CANCELAR UNA EMERGENCIA ACTIVA DEL SOLICITANTE
   cancelarEmergenciaAccion(emergencia: EmergenciaVista): void {
     if (!this.puedeCancelar(emergencia) || this.isProcesandoAccion) {
       return;
     }
 
-    const confirmar = window.confirm('¿Seguro que deseas cancelar esta emergencia?');
-
-    if (!confirmar) {
+    if (!window.confirm('¿Confirmas que deseas cancelar esta solicitud de emergencia?')) {
       return;
     }
 
@@ -379,20 +383,20 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
 
             this.successMessage = res.message || 'Emergencia cancelada correctamente.';
             this.emergenciaSeleccionada = null;
-            this.cargarDatos();
+            this.cargarDatos(false);
             this.cdr.detectChanges();
           });
         },
         error: (err) => {
           this.ngZone.run(() => {
-            console.error('Error cancelando emergencia:', err);
-            this.errorMessage = err.error?.detail || 'Error al cancelar emergencia.';
+            this.errorMessage = err?.error?.detail || 'Error al cancelar emergencia.';
             this.cdr.detectChanges();
           });
         }
       });
   }
 
+  //FUNCION ENCARGADA DE CONFIRMAR LA DONACION EFECTIVA Y CERRAR LA EMERGENCIA
   completarEmergenciaAccion(emergencia: EmergenciaVista): void {
     if (!this.puedeCompletar(emergencia) || this.isProcesandoAccion) {
       return;
@@ -400,27 +404,13 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
 
     const cantidad = Number(this.cantidadLts);
 
-    if (!cantidad || cantidad <= 0) {
-      this.errorMessage = 'Ingresa una cantidad válida de litros extraídos.';
+    if (!cantidad || cantidad < this.DONACION_MIN_LTS || cantidad > this.DONACION_MAX_LTS) {
+      this.errorMessage = `Ingresa una cantidad válida entre ${this.DONACION_MIN_LTS} L y ${this.DONACION_MAX_LTS} L.`;
       this.cdr.detectChanges();
       return;
     }
 
-    if (cantidad < this.DONACION_MIN_LTS) {
-      this.errorMessage = `La cantidad mínima registrada debe ser ${this.DONACION_MIN_LTS} L.`;
-      this.cdr.detectChanges();
-      return;
-    }
-
-    if (cantidad > this.DONACION_MAX_LTS) {
-      this.errorMessage = `La cantidad máxima permitida por donación es ${this.DONACION_MAX_LTS} L (450 ml).`;
-      this.cdr.detectChanges();
-      return;
-    }
-
-    const confirmar = window.confirm(`¿Confirmar donación de ${cantidad} litros?`);
-
-    if (!confirmar) {
+    if (!window.confirm(`¿Confirmar recepción de ${cantidad} L y cerrar la emergencia #${emergencia.nro_emergencia}?`)) {
       return;
     }
 
@@ -449,47 +439,43 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
               return;
             }
 
-            this.successMessage = res.message || 'Donación completada correctamente.';
+            this.successMessage = res.message || 'Donación completada e inventario actualizado.';
             this.emergenciaSeleccionada = null;
 
-            this.cargarDatos();
+            this.cargarDatos(false);
             this.cargarCooldownDonacion();
-
             this.cdr.detectChanges();
           });
         },
         error: (err) => {
           this.ngZone.run(() => {
-            console.error('Error completando emergencia:', err);
-            this.errorMessage = err.error?.detail || 'Error al completar donación.';
+            this.errorMessage = err?.error?.detail || 'Error al completar donación.';
             this.cdr.detectChanges();
           });
         }
       });
   }
 
+  //FUNCION ENCARGADA DE ALTERNAR ENTRE LAS PESTAÑAS COMPATIBLES Y MIS EMERGENCIAS
   cambiarVista(vista: VistaEmergencias): void {
     this.vistaSeleccionada = vista;
-    this.errorMessage = '';
-    this.successMessage = '';
     this.emergenciaSeleccionada = null;
     this.limpiarFiltros(false);
   }
 
+  //FUNCION ENCARGADA DE ABRIR EL PANEL LATERAL DE DETALLE Y CARGAR SUS EVIDENCIAS
   abrirDetalle(emergencia: EmergenciaVista): void {
     this.emergenciaSeleccionada = emergencia;
-    this.errorMessage = '';
-    this.successMessage = '';
     this.errorEvidencias = '';
     this.evidenciasDetalle = [];
     this.evidenciaSeleccionada = null;
     this.cantidadLts = 0.45;
 
     this.cargarEvidencias(emergencia.nro_emergencia);
-
     this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE CERRAR EL PANEL LATERAL DE DETALLE
   cerrarDetalle(): void {
     this.emergenciaSeleccionada = null;
     this.evidenciasDetalle = [];
@@ -498,6 +484,7 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE CARGAR LAS EVIDENCIAS ADJUNTAS DE UNA EMERGENCIA
   cargarEvidencias(nroEmergencia: number): void {
     this.isLoadingEvidencias = true;
     this.errorEvidencias = '';
@@ -528,18 +515,17 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.ngZone.run(() => {
-            console.error('Error cargando evidencias:', err);
             this.evidenciasDetalle = [];
-            this.errorEvidencias = err.error?.detail || 'Error al cargar evidencias.';
+            this.errorEvidencias = err?.error?.detail || 'Error al cargar evidencias.';
             this.cdr.detectChanges();
           });
         }
       });
   }
 
+  //FUNCION ENCARGADA DE AMPLIAR UNA EVIDENCIA EN EL VISOR MODAL
   abrirEvidencia(evidencia: EvidenciaEmergenciaVista): void {
     const src = this.obtenerSrcEvidencia(evidencia);
-
     if (!src) {
       return;
     }
@@ -548,27 +534,30 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
       src,
       tipo_archivo: evidencia.tipo_archivo || 'image/jpeg'
     };
-
     this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE CERRAR EL VISOR MODAL DE EVIDENCIAS
   cerrarEvidencia(): void {
     this.evidenciaSeleccionada = null;
     this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE INDICAR SI LA VISTA ACTUAL ESTA CARGANDO DATOS
   get isLoading(): boolean {
     return this.vistaSeleccionada === 'COMPATIBLES'
       ? this.isLoadingCompatibles
       : this.isLoadingMisEmergencias;
   }
 
+  //FUNCION ENCARGADA DE RETORNAR EL ARREGLO BASE SEGUN LA PESTAÑA ACTIVA
   get emergenciasBase(): EmergenciaVista[] {
     return this.vistaSeleccionada === 'COMPATIBLES'
       ? this.emergenciasCompatibles
       : this.misEmergencias;
   }
 
+  //FUNCION ENCARGADA DE FILTRAR LAS EMERGENCIAS POR TEXTO, ESTADO Y PRIORIDAD
   get emergenciasFiltradas(): EmergenciaVista[] {
     const texto = this.busqueda.trim().toLowerCase();
 
@@ -579,13 +568,8 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
         emergencia.direccion.toLowerCase().includes(texto) ||
         emergencia.diagnostico.toLowerCase().includes(texto) ||
         emergencia.grupo_receptor.toLowerCase().includes(texto) ||
-        emergencia.nombre_estado.toLowerCase().includes(texto) ||
         emergencia.receptor_nombre.toLowerCase().includes(texto) ||
-        String(emergencia.receptor_telefono || '').toLowerCase().includes(texto) ||
-        String(emergencia.receptor_correo || '').toLowerCase().includes(texto) ||
         String(emergencia.donador_nombre || '').toLowerCase().includes(texto) ||
-        String(emergencia.donador_telefono || '').toLowerCase().includes(texto) ||
-        String(emergencia.donador_correo || '').toLowerCase().includes(texto) ||
         String(emergencia.nro_emergencia).includes(texto);
 
       const coincideEstado =
@@ -608,28 +592,16 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
     return this.misEmergencias.length;
   }
 
-  get totalPendientes(): number {
-    return this.emergenciasBase.filter(e => e.estado_normalizado === 'BUSCANDO_DONANTES').length;
-  }
-
   get totalProceso(): number {
-    return this.emergenciasBase.filter(e => e.estado_normalizado === 'EN_PROCESO').length;
-  }
-
-  get totalAtendidas(): number {
-    return this.emergenciasBase.filter(e => e.estado_normalizado === 'ATENDIDA').length;
+    return this.misEmergencias.filter((e) => e.estado_normalizado === 'EN_PROCESO').length;
   }
 
   get totalAlta(): number {
-    return this.emergenciasBase.filter(e => String(e.prioridad).toUpperCase() === 'ALTA').length;
+    return this.emergenciasBase.filter((e) => String(e.prioridad).toUpperCase() === 'ALTA').length;
   }
 
   get cooldownActivo(): boolean {
     return !!this.cooldownDonacion?.en_cooldown && this.cooldownSegundosRestantes > 0;
-  }
-
-  get puedeDonarAhora(): boolean {
-    return !this.cooldownActivo && !this.isLoadingCooldown;
   }
 
   get tiempoCooldownTexto(): string {
@@ -654,14 +626,14 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
 
   get tituloVistaActual(): string {
     return this.vistaSeleccionada === 'COMPATIBLES'
-      ? 'Emergencias compatibles'
-      : 'Mis emergencias';
+      ? 'Solicitudes que puedes ayudar'
+      : 'Mis emergencias y compromisos';
   }
 
   get descripcionVistaActual(): string {
     return this.vistaSeleccionada === 'COMPATIBLES'
-      ? 'Solicitudes abiertas que coinciden con tu compatibilidad sanguínea.'
-      : 'Solicitudes creadas por ti o aceptadas como donante.';
+      ? 'Emergencias activas compatibles con tu grupo sanguíneo. Acepta una para iniciar la ruta al hospital.'
+      : 'Seguimiento de las solicitudes que creaste o aceptaste como donante.';
   }
 
   grupoSanguineo(emergencia: EmergenciaVista): string {
@@ -670,34 +642,30 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
 
   textoEstado(estado: EstadoEmergencia | string): string {
     const valor = String(estado || '').toUpperCase();
-
     const estados: Record<EstadoEmergencia, string> = {
-      BUSCANDO_DONANTES: 'Buscando',
-      EN_PROCESO: 'En proceso',
-      ATENDIDA: 'Atendida',
+      BUSCANDO_DONANTES: 'Buscando donante',
+      EN_PROCESO: 'Donante en camino',
+      COMPLETADA: 'Completada',
       CANCELADA: 'Cancelada',
-      DESCONOCIDO: 'No definido'
+      DESCONOCIDO: 'Sin estado'
     };
 
-    return estados[valor as EstadoEmergencia] || this.formatearTexto(valor);
+    return estados[valor as EstadoEmergencia] || valor;
   }
 
   textoRol(rol: string | null): string {
     const valor = String(rol || '').toUpperCase();
-
-    if (valor === 'SOLICITANTE') return 'Solicitante';
-    if (valor === 'DONANTE') return 'Donante';
-
-    return 'Sin rol';
+    if (valor === 'SOLICITANTE') return 'Tu solicitud';
+    if (valor === 'DONANTE') return 'Eres donante';
+    return '';
   }
 
   claseEstado(estado: EstadoEmergencia | string): string {
     const valor = String(estado || '').toUpperCase();
-
     const clases: Record<EstadoEmergencia, string> = {
       BUSCANDO_DONANTES: 'bg-[#FDF2F2] text-[#9B1A1A] border-[#E8BFBF]',
-      EN_PROCESO: 'bg-amber-50 text-amber-700 border-amber-200',
-      ATENDIDA: 'bg-green-50 text-green-700 border-green-200',
+      EN_PROCESO: 'bg-amber-50 text-amber-800 border-amber-200',
+      COMPLETADA: 'bg-green-50 text-green-700 border-green-200',
       CANCELADA: 'bg-gray-100 text-gray-600 border-gray-200',
       DESCONOCIDO: 'bg-gray-100 text-gray-600 border-gray-200'
     };
@@ -707,21 +675,9 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
 
   clasePrioridad(prioridad: PrioridadEmergencia): string {
     const valor = String(prioridad || '').toUpperCase();
-
     if (valor === 'ALTA') return 'bg-[#9B1A1A] text-white';
     if (valor === 'MEDIA') return 'bg-amber-600 text-white';
-    if (valor === 'BAJA') return 'bg-gray-600 text-white';
-
-    return 'bg-gray-500 text-white';
-  }
-
-  claseRol(rol: string | null): string {
-    const valor = String(rol || '').toUpperCase();
-
-    if (valor === 'SOLICITANTE') return 'bg-[#FDF2F2] text-[#9B1A1A] border-[#E8BFBF]';
-    if (valor === 'DONANTE') return 'bg-green-50 text-green-700 border-green-200';
-
-    return 'bg-gray-100 text-gray-600 border-gray-200';
+    return 'bg-gray-600 text-white';
   }
 
   tieneContactoReceptor(emergencia: EmergenciaVista): boolean {
@@ -736,13 +692,12 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
     return !!emergencia.donador_nombre;
   }
 
-  tieneUbicacion(emergencia: EmergenciaVista): boolean {
-    return emergencia.latitud !== null && emergencia.longitud !== null;
+  puedeVerMapa(emergencia: EmergenciaVista): boolean {
+    return emergencia.nro_estado === 2 || !!emergencia.mi_rol;
   }
 
   puedeCancelar(emergencia: EmergenciaVista): boolean {
     const rol = String(emergencia.mi_rol || '').toUpperCase();
-
     return (
       rol === 'SOLICITANTE' &&
       ['BUSCANDO_DONANTES', 'EN_PROCESO'].includes(emergencia.estado_normalizado)
@@ -751,9 +706,12 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
 
   puedeCompletar(emergencia: EmergenciaVista): boolean {
     const rolesPermitidos = ['ADMINISTRADOR', 'HOSPITAL', 'OPERADOR'];
+    const esParticipante = ['SOLICITANTE', 'DONANTE'].includes(
+      String(emergencia.mi_rol || '').toUpperCase()
+    );
 
     return (
-      rolesPermitidos.includes(this.rolUsuario) &&
+      (rolesPermitidos.includes(this.rolUsuario) || esParticipante) &&
       emergencia.estado_normalizado === 'EN_PROCESO'
     );
   }
@@ -778,15 +736,8 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
     const archivo = String(evidencia.url_archivo || '').trim();
     const tipo = evidencia.tipo_archivo || 'image/jpeg';
 
-    if (!archivo) {
-      return '';
-    }
-
-    if (archivo.startsWith('data:')) {
-      return archivo;
-    }
-
-    if (archivo.startsWith('http://') || archivo.startsWith('https://')) {
+    if (!archivo) return '';
+    if (archivo.startsWith('data:') || archivo.startsWith('http://') || archivo.startsWith('https://')) {
       return archivo;
     }
 
@@ -805,16 +756,12 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
   }
 
   recargar(): void {
-    this.cargarDatos();
+    this.cargarDatos(true);
     this.cargarCooldownDonacion();
   }
 
   registrarEmergencia(): void {
     this.router.navigate(['/emergencias/registrar']);
-  }
-
-  irMapa(): void {
-    this.router.navigate(['/emergencias/mapa']);
   }
 
   verEnMapa(emergencia: EmergenciaVista): void {
@@ -829,7 +776,7 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
     this.router.navigate(['/home']);
   }
 
-  trackByEmergencia(index: number, emergencia: EmergenciaVista): number {
+  trackByEmergencia(_index: number, emergencia: EmergenciaVista): number {
     return emergencia.nro_emergencia;
   }
 
@@ -839,7 +786,6 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
 
   private cargarRolUsuario(): void {
     const usuario: any = this.authService.getUser();
-
     this.rolUsuario = String(
       usuario?.nombre_rol ||
       usuario?.rol ||
@@ -850,23 +796,17 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
 
   private iniciarRelojCooldown(): void {
     this.detenerRelojCooldown();
-
-    if (!this.cooldownActivo) {
-      return;
-    }
+    if (!this.cooldownActivo) return;
 
     this.cooldownInterval = setInterval(() => {
       this.ngZone.run(() => {
         this.cooldownSegundosRestantes = Math.max(0, this.cooldownSegundosRestantes - 1);
-
         if (this.cooldownSegundosRestantes <= 0) {
           if (this.cooldownDonacion) {
             this.cooldownDonacion.en_cooldown = false;
           }
-
           this.detenerRelojCooldown();
         }
-
         this.cdr.detectChanges();
       });
     }, 1000);
@@ -880,73 +820,46 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
   }
 
   private calcularSegundosRestantes(cooldown: CooldownDonacion | null): number {
-    if (!cooldown || cooldown.en_cooldown !== true) {
-      return 0;
-    }
+    if (!cooldown || cooldown.en_cooldown !== true) return 0;
 
     const segundosBackend = Number(cooldown.segundos_restantes || 0);
-
     if (Number.isFinite(segundosBackend) && segundosBackend > 0) {
       return Math.floor(segundosBackend);
     }
 
-    if (!cooldown.fecha_habilitacion) {
-      return 0;
-    }
+    if (!cooldown.fecha_habilitacion) return 0;
 
     const fechaNormalizada = String(cooldown.fecha_habilitacion).replace(' ', 'T');
     const fechaObjetivo = new Date(fechaNormalizada).getTime();
-
-    if (!Number.isFinite(fechaObjetivo)) {
-      return 0;
-    }
+    if (!Number.isFinite(fechaObjetivo)) return 0;
 
     return Math.max(0, Math.floor((fechaObjetivo - Date.now()) / 1000));
   }
 
   private formatearTiempoSegundos(totalSegundos: number): string {
     const total = Math.max(0, Math.floor(Number(totalSegundos || 0)));
-
     const dias = Math.floor(total / 86400);
     const horas = Math.floor((total % 86400) / 3600);
     const minutos = Math.floor((total % 3600) / 60);
     const segundos = total % 60;
 
-    const d = String(dias).padStart(2, '0');
-    const h = String(horas).padStart(2, '0');
-    const m = String(minutos).padStart(2, '0');
-    const s = String(segundos).padStart(2, '0');
-
-    return `${d}d ${h}h ${m}m ${s}s`;
+    return `${String(dias).padStart(2, '0')}d ${String(horas).padStart(2, '0')}h ${String(minutos).padStart(2, '0')}m ${String(segundos).padStart(2, '0')}s`;
   }
 
   private formatearFechaCooldown(fecha: string | null): string {
-    if (!fecha) {
-      return 'No registrada';
-    }
+    if (!fecha) return 'No registrada';
 
-    const fechaNormalizada = String(fecha).replace(' ', 'T');
-    const date = new Date(fechaNormalizada);
+    const date = new Date(String(fecha).replace(' ', 'T'));
+    if (Number.isNaN(date.getTime())) return fecha;
 
-    if (Number.isNaN(date.getTime())) {
-      return fecha;
-    }
-
-    const dia = String(date.getDate()).padStart(2, '0');
-    const mes = String(date.getMonth() + 1).padStart(2, '0');
-    const anio = date.getFullYear();
-    const hora = String(date.getHours()).padStart(2, '0');
-    const minuto = String(date.getMinutes()).padStart(2, '0');
-
-    return `${dia}/${mes}/${anio} ${hora}:${minuto}`;
+    return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   }
 
   private mapearEmergenciaCompatible(emergencia: EmergenciaCompatible): EmergenciaVista {
     const fechaHora = this.separarFechaHora(emergencia.fecha_inicio);
-
     const grupo = this.construirGrupoSanguineo(
-      (emergencia as any).sangre_receptor,
-      (emergencia as any).rh_receptor
+      emergencia.sangre_receptor,
+      emergencia.rh_receptor
     );
 
     return {
@@ -970,9 +883,9 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
       puedeAceptar: true,
       aceptando: false,
 
-      receptor_nombre: (emergencia as any).receptor_nombre || 'Paciente reservado',
-      receptor_telefono: (emergencia as any).receptor_telefono || null,
-      receptor_correo: (emergencia as any).receptor_correo || null,
+      receptor_nombre: emergencia.receptor_nombre || 'Paciente reservado',
+      receptor_telefono: emergencia.receptor_telefono || null,
+      receptor_correo: emergencia.receptor_correo || null,
 
       donador_nombre: null,
       donador_telefono: null,
@@ -981,138 +894,89 @@ export class EmergenciasListaComponent implements OnInit, OnDestroy {
   }
 
   private mapearMiEmergencia(emergencia: MiEmergencia): EmergenciaVista {
-    const e: any = emergencia;
-
-    const fechaHora = this.separarFechaHora(e.fecha_inicio);
-    const estadoNormalizado = this.normalizarEstado(e.nombre_estado, e.nro_estado);
-
+    const fechaHora = this.separarFechaHora(emergencia.fecha_inicio);
+    const estadoNormalizado = this.normalizarEstado(emergencia.nombre_estado, emergencia.nro_estado);
     const grupoReceptor = this.construirGrupoSanguineo(
-      e.receptor_tipo_sangre,
-      e.receptor_factor_rh
+      emergencia.receptor_tipo_sangre,
+      emergencia.receptor_factor_rh
     );
 
     return {
-      nro_emergencia: e.nro_emergencia,
-      hospital: e.nombre_hospital || 'Hospital no registrado',
-      direccion: e.direccion || 'Dirección no registrada',
-      prioridad: String(e.prioridad || 'MEDIA').toUpperCase(),
-      diagnostico: e.diagnostico || 'No especificado',
-      fecha_inicio: e.fecha_inicio || '',
-      fecha_aceptacion: e.fecha_aceptacion || null,
+      nro_emergencia: emergencia.nro_emergencia,
+      hospital: emergencia.nombre_hospital || 'Hospital no registrado',
+      direccion: emergencia.direccion || 'Dirección no registrada',
+      prioridad: String(emergencia.prioridad || 'MEDIA').toUpperCase(),
+      diagnostico: emergencia.diagnostico || 'No especificado',
+      fecha_inicio: emergencia.fecha_inicio || '',
+      fecha_aceptacion: emergencia.fecha_aceptacion || null,
       fecha: fechaHora.fecha,
       hora: fechaHora.hora,
-      latitud: this.convertirNumero(e.latitud),
-      longitud: this.convertirNumero(e.longitud),
+      latitud: this.convertirNumero(emergencia.latitud),
+      longitud: this.convertirNumero(emergencia.longitud),
       grupo_receptor: grupoReceptor,
-      nombre_estado: e.nombre_estado || estadoNormalizado,
+      nombre_estado: emergencia.nombre_estado || estadoNormalizado,
       estado_normalizado: estadoNormalizado,
-      nro_estado: e.nro_estado ?? null,
-      mi_rol: e.mi_rol || null,
+      nro_estado: emergencia.nro_estado ?? null,
+      mi_rol: emergencia.mi_rol || null,
       origen: 'MIS_EMERGENCIAS',
       puedeAceptar: false,
       aceptando: false,
 
-      receptor_nombre: e.receptor_nombre || 'Paciente reservado',
-      receptor_telefono: e.receptor_telefono || null,
-      receptor_correo: e.receptor_correo || null,
+      receptor_nombre: emergencia.receptor_nombre || 'Paciente reservado',
+      receptor_telefono: emergencia.receptor_telefono || null,
+      receptor_correo: emergencia.receptor_correo || null,
 
-      donador_nombre: e.donador_nombre || null,
-      donador_telefono: e.donador_telefono || null,
-      donador_correo: e.donador_correo || null
+      donador_nombre: emergencia.donador_nombre || null,
+      donador_telefono: emergencia.donador_telefono || null,
+      donador_correo: emergencia.donador_correo || null
     };
   }
 
   private separarFechaHora(fechaInicio: string | null | undefined): { fecha: string; hora: string } {
-    if (!fechaInicio) {
-      return {
-        fecha: 'No registrada',
-        hora: '--:--'
-      };
-    }
+    if (!fechaInicio) return { fecha: 'No registrada', hora: '--:--' };
 
     const partes = fechaInicio.split(' ');
-
     if (partes.length !== 2) {
-      return {
-        fecha: this.formatearFecha(fechaInicio),
-        hora: '--:--'
-      };
+      return { fecha: this.formatearFecha(fechaInicio), hora: '--:--' };
     }
 
-    const fecha = this.formatearFecha(partes[0]);
     const horaPartes = partes[1].split(':');
-
     return {
-      fecha,
+      fecha: this.formatearFecha(partes[0]),
       hora: horaPartes.length >= 2 ? `${horaPartes[0]}:${horaPartes[1]}` : partes[1]
     };
   }
 
   private formatearFecha(fecha: string): string {
     const partes = fecha.split('-');
-
-    if (partes.length !== 3) {
-      return fecha;
-    }
-
+    if (partes.length !== 3) return fecha;
     return `${partes[2]}/${partes[1]}/${partes[0]}`;
   }
 
   private normalizarEstado(nombreEstado: string | null | undefined, nroEstado: number | null | undefined): EstadoEmergencia {
     if (nroEstado === 1) return 'BUSCANDO_DONANTES';
     if (nroEstado === 2) return 'EN_PROCESO';
-    if (nroEstado === 3) return 'ATENDIDA';
+    if (nroEstado === 3) return 'COMPLETADA';
     if (nroEstado === 4) return 'CANCELADA';
 
     const valor = String(nombreEstado || '').trim().toUpperCase();
-
-    if (valor.includes('BUSCANDO') || valor.includes('PENDIENTE') || valor.includes('DONANTE')) {
-      return 'BUSCANDO_DONANTES';
-    }
-
-    if (valor.includes('PROCESO') || valor.includes('ACEPTADA') || valor.includes('CAMINO')) {
-      return 'EN_PROCESO';
-    }
-
-    if (valor.includes('ATENDIDA') || valor.includes('FINALIZADA') || valor.includes('COMPLETADA')) {
-      return 'ATENDIDA';
-    }
-
-    if (valor.includes('CANCELADA') || valor.includes('ANULADA')) {
-      return 'CANCELADA';
-    }
+    if (valor.includes('BUSCANDO') || valor.includes('PENDIENTE')) return 'BUSCANDO_DONANTES';
+    if (valor.includes('PROCESO') || valor.includes('ACEPTADA')) return 'EN_PROCESO';
+    if (valor.includes('COMPLETADA') || valor.includes('ATENDIDA')) return 'COMPLETADA';
+    if (valor.includes('CANCELADA')) return 'CANCELADA';
 
     return 'DESCONOCIDO';
   }
 
-  private construirGrupoSanguineo(
-    tipo: string | null | undefined,
-    rh: string | null | undefined
-  ): string {
-    const tipoNormalizado = String(tipo || '').trim().toUpperCase();
-    const rhNormalizado = String(rh || '').trim();
-
-    if (!tipoNormalizado || !rhNormalizado) {
-      return 'N/D';
-    }
-
-    return `${tipoNormalizado}${rhNormalizado}`;
+  private construirGrupoSanguineo(tipo: string | null | undefined, rh: string | null | undefined): string {
+    const t = String(tipo || '').trim().toUpperCase();
+    const r = String(rh || '').trim();
+    return t && r ? `${t}${r}` : 'N/D';
   }
 
   private convertirNumero(valor: number | string | null | undefined): number | null {
-    if (valor === null || valor === undefined || valor === '') {
-      return null;
-    }
-
+    if (valor === null || valor === undefined || valor === '') return null;
     const numero = Number(valor);
-
     return Number.isFinite(numero) ? numero : null;
-  }
-
-  private formatearTexto(valor: string): string {
-    return valor
-      .toLowerCase()
-      .replace(/_/g, ' ')
-      .replace(/\b\w/g, letra => letra.toUpperCase());
   }
 }

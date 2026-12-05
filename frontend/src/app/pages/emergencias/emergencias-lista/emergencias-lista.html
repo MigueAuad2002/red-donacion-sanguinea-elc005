@@ -1,9 +1,9 @@
-<main class="min-h-dvh bg-[#EBEBEB] px-3 py-3 sm:px-6 lg:px-8">
+<main class="min-h-dvh bg-[#EBEBEB] px-3 py-4 sm:px-6 lg:px-8">
 
   <div class="mx-auto w-full max-w-7xl">
 
-    <!-- NAV -->
-    <nav class="mb-3 flex items-center justify-between gap-3 border-b border-[#D5D5D5] pb-3 sm:mb-5 sm:pb-5">
+    <!-- NAV SUPERIOR -->
+    <nav class="mb-4 flex items-center justify-between gap-3 border-b border-[#D5D5D5] pb-4">
 
       <button
         type="button"
@@ -17,115 +17,86 @@
         </div>
 
         <div class="min-w-0">
-          <strong class="block truncate text-[13px] font-bold uppercase leading-snug text-gray-900 sm:text-[14px]">
-            Emergencias
+          <strong class="block truncate text-[14px] font-bold uppercase text-gray-900 sm:text-[15px]">
+            Centro de Emergencias
           </strong>
           <span class="hidden text-[11px] uppercase tracking-wide text-gray-400 sm:block">
-            Feed compatible y seguimiento personal
+            Donación compatible y seguimiento en vivo
           </span>
         </div>
       </button>
 
-      <div class="grid flex-shrink-0 grid-cols-3 gap-2">
+      <div class="flex flex-shrink-0 items-center gap-2">
         <button
           type="button"
           (click)="registrarEmergencia()"
-          class="h-10 touch-manipulation rounded-[3px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] sm:px-4 sm:text-[12px]"
+          class="h-10 touch-manipulation rounded-[4px] bg-[#9B1A1A] px-4 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] sm:text-[12px]"
         >
-          <span class="sm:hidden">Nueva</span>
-          <span class="hidden sm:inline">Registrar</span>
+          + Solicitar Sangre
         </button>
-
 
         <button
           type="button"
           (click)="volverHome()"
-          class="h-10 touch-manipulation rounded-[3px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] sm:px-4 sm:text-[12px]"
+          class="h-10 touch-manipulation rounded-[4px] border border-[#CECECE] bg-white px-4 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] sm:text-[12px]"
         >
-          Home
+          Inicio
         </button>
       </div>
 
     </nav>
 
-    <!-- DASHBOARD -->
-    <section class="mb-3 rounded-[6px] border border-[#DADADA] bg-white p-3 shadow-sm sm:mb-4 sm:p-4">
+    <!-- RESUMEN Y PESTAÑAS -->
+    <section class="mb-4 overflow-hidden rounded-[6px] border border-[#DADADA] bg-white shadow-sm">
 
-      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
 
         <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <span class="h-2.5 w-2.5 rounded-full bg-[#9B1A1A]"></span>
+          <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B1A1A]">
+            Tu grupo sanguíneo: {{ miSangre || 'N/D' }}
+          </p>
 
-            <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9B1A1A]">
-              Centro de respuesta
-            </p>
-          </div>
-
-          <h1 class="mt-1 text-[17px] font-black uppercase tracking-wide text-gray-900 sm:text-[22px]">
+          <h1 class="mt-1 text-[18px] font-black uppercase tracking-wide text-gray-900 sm:text-[22px]">
             {{ tituloVistaActual }}
           </h1>
 
-          <p class="mt-1 max-w-3xl text-[12px] leading-5 text-gray-500 sm:text-[13px]">
+          <p class="mt-1 max-w-2xl text-[12px] leading-5 text-gray-500 sm:text-[13px]">
             {{ descripcionVistaActual }}
           </p>
         </div>
 
-        <div class="grid grid-cols-4 gap-2 lg:w-[520px]">
-
-          <div class="rounded-[5px] border border-[#EBEBEB] bg-[#FAFAFA] px-2 py-2 text-center">
-            <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-              Sangre
-            </p>
-            <p class="mt-1 text-[16px] font-black text-[#9B1A1A] sm:text-[20px]">
-              {{ miSangre || 'N/D' }}
-            </p>
+        <!-- INDICADORES RAPIDOS -->
+        <div class="grid grid-cols-3 gap-2 sm:w-auto lg:min-w-[360px]">
+          <div class="rounded-[5px] border border-[#EBEBEB] bg-[#FAFAFA] px-3 py-2.5 text-center">
+            <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Compatibles</p>
+            <p class="mt-1 text-[18px] font-black text-gray-900">{{ totalCompatibles }}</p>
           </div>
 
-          <div class="rounded-[5px] border border-[#EBEBEB] bg-[#FAFAFA] px-2 py-2 text-center">
-            <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-              Feed
-            </p>
-            <p class="mt-1 text-[16px] font-black text-gray-900 sm:text-[20px]">
-              {{ totalCompatibles }}
-            </p>
+          <div class="rounded-[5px] border border-[#EBEBEB] bg-[#FAFAFA] px-3 py-2.5 text-center">
+            <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">En curso</p>
+            <p class="mt-1 text-[18px] font-black text-amber-600">{{ totalProceso }}</p>
           </div>
 
-          <div class="rounded-[5px] border border-[#EBEBEB] bg-[#FAFAFA] px-2 py-2 text-center">
-            <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-              Proceso
-            </p>
-            <p class="mt-1 text-[16px] font-black text-amber-600 sm:text-[20px]">
-              {{ totalProceso }}
-            </p>
+          <div class="rounded-[5px] border border-[#EBEBEB] bg-[#FAFAFA] px-3 py-2.5 text-center">
+            <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Prioridad Alta</p>
+            <p class="mt-1 text-[18px] font-black text-[#9B1A1A]">{{ totalAlta }}</p>
           </div>
-
-          <div class="rounded-[5px] border border-[#EBEBEB] bg-[#FAFAFA] px-2 py-2 text-center">
-            <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-              Alta
-            </p>
-            <p class="mt-1 text-[16px] font-black text-[#9B1A1A] sm:text-[20px]">
-              {{ totalAlta }}
-            </p>
-          </div>
-
         </div>
 
       </div>
 
-      <!-- TABS -->
-      <div class="mt-3 grid grid-cols-2 gap-2 rounded-[5px] bg-[#F4F4F4] p-1">
-
+      <!-- SELECTOR DE PESTAÑAS -->
+      <div class="grid grid-cols-2 border-t border-[#EBEBEB] bg-[#FAFAFA] p-1.5 gap-1.5">
         <button
           type="button"
           (click)="cambiarVista('COMPATIBLES')"
-          class="h-10 touch-manipulation rounded-[4px] text-[11px] font-bold uppercase tracking-wide transition sm:text-[12px]"
+          class="flex h-11 items-center justify-center gap-2 rounded-[4px] text-[12px] font-bold uppercase tracking-wide transition"
           [ngClass]="vistaSeleccionada === 'COMPATIBLES'
-            ? 'bg-white text-[#9B1A1A] shadow-sm'
-            : 'bg-transparent text-gray-500 hover:bg-white/60'"
+            ? 'bg-white text-[#9B1A1A] shadow-sm border border-[#DADADA]'
+            : 'text-gray-500 hover:text-gray-800'"
         >
-          Compatibles
-          <span class="ml-1 rounded-full bg-[#FDF2F2] px-2 py-0.5 text-[10px] text-[#9B1A1A]">
+          <span>Para Donar</span>
+          <span class="rounded-full bg-[#FDF2F2] px-2 py-0.5 text-[11px] text-[#9B1A1A]">
             {{ totalCompatibles }}
           </span>
         </button>
@@ -133,152 +104,103 @@
         <button
           type="button"
           (click)="cambiarVista('MIS_EMERGENCIAS')"
-          class="h-10 touch-manipulation rounded-[4px] text-[11px] font-bold uppercase tracking-wide transition sm:text-[12px]"
+          class="flex h-11 items-center justify-center gap-2 rounded-[4px] text-[12px] font-bold uppercase tracking-wide transition"
           [ngClass]="vistaSeleccionada === 'MIS_EMERGENCIAS'
-            ? 'bg-white text-[#9B1A1A] shadow-sm'
-            : 'bg-transparent text-gray-500 hover:bg-white/60'"
+            ? 'bg-white text-[#9B1A1A] shadow-sm border border-[#DADADA]'
+            : 'text-gray-500 hover:text-gray-800'"
         >
-          Mis emergencias
-          <span class="ml-1 rounded-full bg-[#FDF2F2] px-2 py-0.5 text-[10px] text-[#9B1A1A]">
+          <span>Mis Compromisos y Solicitudes</span>
+          <span class="rounded-full bg-[#FDF2F2] px-2 py-0.5 text-[11px] text-[#9B1A1A]">
             {{ totalMisEmergencias }}
           </span>
         </button>
-
       </div>
 
     </section>
 
-    <!-- COOLDOWN DONACION -->
+    <!-- BANNER COOLDOWN COMPACTO -->
     <section
-      *ngIf="vistaSeleccionada === 'COMPATIBLES'"
-      class="mb-3 overflow-hidden rounded-[6px] border bg-white shadow-sm"
-      [ngClass]="cooldownActivo ? 'border-[#E8BFBF]' : 'border-green-200'"
+      *ngIf="vistaSeleccionada === 'COMPATIBLES' && !isLoadingCooldown"
+      class="mb-4 flex flex-col justify-between gap-3 rounded-[6px] border px-4 py-3 sm:flex-row sm:items-center"
+      [ngClass]="cooldownActivo
+        ? 'border-[#E8BFBF] bg-[#FDF2F2] text-[#7A1A1A]'
+        : 'border-green-200 bg-green-50 text-green-900'"
     >
-
-      <div
-        class="grid gap-0 lg:grid-cols-[1fr_auto]"
-        [ngClass]="cooldownActivo ? 'bg-[#FDF2F2]' : 'bg-green-50'"
-      >
-
-        <div class="flex items-start gap-4 px-4 py-4">
-
-          <div
-            class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-[8px]"
-            [ngClass]="cooldownActivo ? 'bg-white text-[#9B1A1A]' : 'bg-white text-green-700'"
-          >
-            <svg *ngIf="cooldownActivo" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0z"/>
-            </svg>
-
-            <svg *ngIf="!cooldownActivo" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/>
-            </svg>
-          </div>
-
-          <div class="min-w-0">
-            <p
-              class="text-[10px] font-bold uppercase tracking-[0.18em]"
-              [ngClass]="cooldownActivo ? 'text-[#9B1A1A]' : 'text-green-700'"
-            >
-              Estado de donación
-            </p>
-
-            <h2 class="mt-1 text-[17px] font-black uppercase tracking-wide text-gray-900 sm:text-[20px]">
-              <span *ngIf="isLoadingCooldown">Consultando cooldown...</span>
-              <span *ngIf="!isLoadingCooldown && cooldownActivo">Candado biológico activo</span>
-              <span *ngIf="!isLoadingCooldown && !cooldownActivo">Disponible para donar</span>
-            </h2>
-
-            <p *ngIf="cooldownActivo" class="mt-1 text-[12px] leading-5 text-[#7A1A1A] sm:text-[13px]">
-              Tu última donación fue el {{ ultimaDonacionTexto }}. Podrás volver a donar el {{ fechaHabilitacionTexto }}.
-            </p>
-
-            <p *ngIf="!cooldownActivo && !isLoadingCooldown" class="mt-1 text-[12px] leading-5 text-green-800 sm:text-[13px]">
-              Puedes aceptar emergencias compatibles.
-            </p>
-
-            <p *ngIf="errorCooldown" class="mt-1 text-[12px] leading-5 text-[#7A1A1A]">
-              {{ errorCooldown }}
-            </p>
-          </div>
-
+      <div class="flex items-center gap-3">
+        <span
+          class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-white text-sm font-black shadow-xs"
+          [ngClass]="cooldownActivo ? 'text-[#9B1A1A]' : 'text-green-700'"
+        >
+          {{ cooldownActivo ? '⏳' : '✓' }}
+        </span>
+        <div>
+          <p class="text-[12px] font-bold uppercase tracking-wide">
+            {{ cooldownActivo ? 'Periodo de recuperación activo' : 'Habilitado para donar sangre' }}
+          </p>
+          <p class="text-[12px] opacity-85">
+            <span *ngIf="cooldownActivo">
+              Última donación: {{ ultimaDonacionTexto }}. Habilitado nuevamente el {{ fechaHabilitacionTexto }}.
+            </span>
+            <span *ngIf="!cooldownActivo">
+              Puedes aceptar cualquiera de las solicitudes compatibles listadas abajo.
+            </span>
+          </p>
         </div>
-
-        <div class="border-t border-white/70 px-4 py-4 lg:w-[360px] lg:border-l lg:border-t-0">
-
-          <div class="rounded-[6px] bg-white px-4 py-3 text-center shadow-sm">
-            <p
-              class="text-[10px] font-bold uppercase tracking-wide"
-              [ngClass]="cooldownActivo ? 'text-[#9B1A1A]' : 'text-green-700'"
-            >
-              {{ cooldownActivo ? 'Tiempo restante' : 'Estado' }}
-            </p>
-
-            <p
-              class="mt-1 font-black tracking-wide"
-              [ngClass]="cooldownActivo ? 'text-[20px] text-[#9B1A1A]' : 'text-[18px] text-green-700'"
-            >
-              {{ cooldownActivo ? tiempoCooldownTexto : 'Activo' }}
-            </p>
-          </div>
-
-        </div>
-
       </div>
 
+      <div *ngIf="cooldownActivo" class="rounded-[4px] bg-white px-3 py-1.5 text-center shadow-xs">
+        <span class="text-[12px] font-black tracking-wide text-[#9B1A1A]">
+          {{ tiempoCooldownTexto }}
+        </span>
+      </div>
     </section>
 
-    <!-- MENSAJES -->
-    <section *ngIf="errorMessage" class="mb-3 rounded-[4px] border border-[#E8BFBF] bg-[#FDF2F2] px-4 py-3">
-      <p class="text-[13px] leading-5 text-[#7A1A1A]">
-        {{ errorMessage }}
-      </p>
+    <!-- MENSAJES DE FEEDBACK -->
+    <section *ngIf="errorMessage" class="mb-4 rounded-[4px] border border-[#E8BFBF] bg-[#FDF2F2] px-4 py-3 text-[13px] font-medium text-[#7A1A1A]">
+      {{ errorMessage }}
     </section>
 
-    <section *ngIf="successMessage" class="mb-3 rounded-[4px] border border-green-200 bg-green-50 px-4 py-3">
-      <p class="text-[13px] leading-5 text-green-800">
-        {{ successMessage }}
-      </p>
+    <section *ngIf="successMessage" class="mb-4 rounded-[4px] border border-green-200 bg-green-50 px-4 py-3 text-[13px] font-medium text-green-800">
+      {{ successMessage }}
     </section>
 
-    <!-- FILTROS -->
-    <section class="sticky top-0 z-20 mb-3 rounded-[6px] border border-[#DADADA] bg-white/95 px-3 py-3 shadow-sm backdrop-blur">
-
-      <div class="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_160px_160px_auto_auto]">
-
+    <!-- BARRA DE FILTROS -->
+    <section class="mb-4 rounded-[6px] border border-[#DADADA] bg-white p-3 shadow-xs">
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_170px_160px_auto_auto]">
         <input
           type="text"
           [(ngModel)]="busqueda"
-          placeholder="Buscar paciente, donante, hospital..."
-          class="col-span-2 h-10 rounded-[4px] border border-[#CECECE] bg-[#FAFAFA] px-3 text-[12px] text-gray-900 outline-none transition placeholder:text-gray-300 focus:border-[#9B1A1A] focus:bg-white focus:ring-[2px] focus:ring-[#9B1A1A]/10 sm:col-span-1 sm:text-sm"
-        >
+          placeholder="Buscar por hospital, paciente, grupo sanguíneo o #ID..."
+          class="h-10 rounded-[4px] border border-[#CECECE] bg-[#FAFAFA] px-3 text-[13px] text-gray-900 outline-none focus:border-[#9B1A1A] focus:bg-white"
+        />
 
         <select
+          *ngIf="vistaSeleccionada === 'MIS_EMERGENCIAS'"
           [(ngModel)]="estadoSeleccionado"
-          class="h-10 rounded-[4px] border border-[#CECECE] bg-[#FAFAFA] px-2 text-[12px] text-gray-900 outline-none transition focus:border-[#9B1A1A] focus:bg-white focus:ring-[2px] focus:ring-[#9B1A1A]/10"
+          class="h-10 rounded-[4px] border border-[#CECECE] bg-[#FAFAFA] px-2.5 text-[12px] font-medium text-gray-800 outline-none focus:border-[#9B1A1A]"
         >
-          <option value="TODOS">Estados</option>
-          <option value="BUSCANDO_DONANTES">Buscando</option>
+          <option value="TODOS">Todos los estados</option>
+          <option value="BUSCANDO_DONANTES">Buscando donante</option>
           <option value="EN_PROCESO">En proceso</option>
-          <option value="ATENDIDA">Atendida</option>
+          <option value="COMPLETADA">Completada</option>
           <option value="CANCELADA">Cancelada</option>
         </select>
 
         <select
           [(ngModel)]="prioridadSeleccionada"
-          class="h-10 rounded-[4px] border border-[#CECECE] bg-[#FAFAFA] px-2 text-[12px] text-gray-900 outline-none transition focus:border-[#9B1A1A] focus:bg-white focus:ring-[2px] focus:ring-[#9B1A1A]/10"
+          class="h-10 rounded-[4px] border border-[#CECECE] bg-[#FAFAFA] px-2.5 text-[12px] font-medium text-gray-800 outline-none focus:border-[#9B1A1A]"
         >
-          <option value="TODAS">Prioridades</option>
-          <option value="ALTA">Alta</option>
-          <option value="MEDIA">Media</option>
-          <option value="BAJA">Baja</option>
+          <option value="TODAS">Todas las prioridades</option>
+          <option value="ALTA">Prioridad Alta</option>
+          <option value="MEDIA">Prioridad Media</option>
+          <option value="BAJA">Prioridad Baja</option>
         </select>
 
         <button
+          *ngIf="hayFiltrosActivos"
           type="button"
           (click)="limpiarFiltros()"
-          [disabled]="!hayFiltrosActivos"
-          class="h-10 touch-manipulation rounded-[4px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] disabled:cursor-not-allowed disabled:opacity-40"
+          class="h-10 rounded-[4px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-600 hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
         >
           Limpiar
         </button>
@@ -286,115 +208,100 @@
         <button
           type="button"
           (click)="recargar()"
-          class="h-10 touch-manipulation rounded-[4px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515]"
+          class="h-10 rounded-[4px] border border-[#DADADA] bg-[#FAFAFA] px-4 text-[11px] font-bold uppercase tracking-wide text-gray-700 hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
         >
-          Recargar
+          Actualizar
         </button>
-
       </div>
-
     </section>
 
-    <!-- LOADING -->
-    <section *ngIf="isLoading" class="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <!-- SKELETON LOADING -->
+    <section *ngIf="isLoading" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       <div
-        *ngFor="let item of [1,2,3,4,5,6]"
-        class="min-h-[155px] animate-pulse rounded-[6px] border border-[#DADADA] bg-white p-3"
+        *ngFor="let item of [1,2,3]"
+        class="h-52 animate-pulse rounded-[6px] border border-[#DADADA] bg-white p-4"
       >
-        <div class="h-3 w-20 rounded bg-gray-200"></div>
-        <div class="mt-4 h-7 w-14 rounded bg-gray-200"></div>
-        <div class="mt-4 h-3 w-full rounded bg-gray-200"></div>
-        <div class="mt-2 h-3 w-2/3 rounded bg-gray-200"></div>
+        <div class="h-4 w-24 rounded bg-gray-200"></div>
+        <div class="mt-3 h-6 w-3/4 rounded bg-gray-200"></div>
+        <div class="mt-4 h-12 w-full rounded bg-gray-100"></div>
       </div>
     </section>
 
-    <!-- FEED -->
+    <!-- TARJETAS DE EMERGENCIAS -->
     <section
       *ngIf="!isLoading && emergenciasFiltradas.length > 0"
-      class="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
+      class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
     >
-
       <article
         *ngFor="let emergencia of emergenciasFiltradas; trackBy: trackByEmergencia"
-        class="group flex min-h-[185px] flex-col overflow-hidden rounded-[6px] border border-[#DADADA] bg-white shadow-sm transition hover:border-[#9B1A1A] hover:shadow-md sm:min-h-[210px]"
+        class="flex flex-col overflow-hidden rounded-[6px] border border-[#DADADA] bg-white shadow-xs transition hover:border-[#9B1A1A]"
       >
-
-        <div class="flex items-start justify-between gap-2 border-b border-[#EBEBEB] px-3 py-3">
-
+        <!-- CABECERA TARJETA -->
+        <div class="flex items-start justify-between gap-3 border-b border-[#EBEBEB] px-4 py-3.5">
           <div class="min-w-0">
-            <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400 sm:text-[10px]">
-              #{{ emergencia.nro_emergencia }}
-            </p>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold text-gray-400">#{{ emergencia.nro_emergencia }}</span>
+              <span
+                *ngIf="emergencia.mi_rol"
+                class="rounded-[3px] bg-gray-100 px-2 py-0.5 text-[10px] font-bold uppercase text-gray-700"
+              >
+                {{ textoRol(emergencia.mi_rol) }}
+              </span>
+            </div>
 
-            <h2 class="mt-1 truncate text-[12px] font-black text-gray-900 sm:text-[14px]">
+            <h2 class="mt-1 truncate text-[15px] font-black text-gray-900">
               {{ emergencia.hospital }}
             </h2>
-
-            <p class="mt-0.5 truncate text-[10px] text-gray-400 sm:text-[11px]">
-              {{ emergencia.receptor_nombre }}
+            <p class="truncate text-[12px] text-gray-500">
+              Paciente: {{ emergencia.receptor_nombre }}
             </p>
           </div>
 
           <span
-            class="flex-shrink-0 rounded-[3px] px-2 py-1 text-[8px] font-bold uppercase tracking-wide sm:text-[10px]"
+            class="flex-shrink-0 rounded-[3px] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide"
             [ngClass]="clasePrioridad(emergencia.prioridad)"
           >
             {{ emergencia.prioridad }}
           </span>
-
         </div>
 
-        <div class="flex flex-grow flex-col px-3 py-3">
-
-          <div class="grid grid-cols-[auto_1fr] items-center gap-3">
-
-            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-[#FDF2F2] text-[18px] font-black text-[#9B1A1A] sm:h-14 sm:w-14 sm:text-[22px]">
+        <!-- CUERPO TARJETA -->
+        <div class="flex flex-grow flex-col px-4 py-3.5">
+          <div class="flex items-center gap-3.5">
+            <div class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full border border-[#E8BFBF] bg-[#FDF2F2] text-[20px] font-black text-[#9B1A1A]">
               {{ grupoSanguineo(emergencia) }}
             </div>
 
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <span
-                class="inline-flex rounded-[3px] border px-2 py-1 text-[8px] font-bold uppercase tracking-wide sm:text-[10px]"
+                class="inline-flex rounded-[3px] border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
                 [ngClass]="claseEstado(emergencia.estado_normalizado)"
               >
                 {{ textoEstado(emergencia.estado_normalizado) }}
               </span>
 
-              <p
-                *ngIf="emergencia.mi_rol"
-                class="mt-1 truncate text-[9px] font-bold uppercase tracking-wide text-gray-400 sm:text-[10px]"
-              >
-                {{ textoRol(emergencia.mi_rol) }}
+              <p class="mt-1.5 text-[11px] font-medium text-gray-400">
+                Registrado: {{ emergencia.fecha }} · {{ emergencia.hora }}
               </p>
 
-              <p class="mt-1 truncate text-[10px] font-bold uppercase tracking-wide text-gray-400 sm:text-[11px]">
-                {{ emergencia.fecha }} · {{ emergencia.hora }}
+              <p *ngIf="emergencia.donador_nombre" class="mt-0.5 truncate text-[11px] font-bold text-green-700">
+                Donante: {{ emergencia.donador_nombre }}
               </p>
             </div>
-
           </div>
 
-          <p class="mt-3 h-9 overflow-hidden text-[10px] leading-[18px] text-gray-500 sm:text-[12px] sm:leading-5">
+          <p class="mt-3 line-clamp-2 text-[12px] leading-5 text-gray-600">
             {{ emergencia.diagnostico }}
           </p>
 
-          <div
-            *ngIf="emergencia.puedeAceptar && cooldownActivo"
-            class="mt-2 rounded-[4px] bg-[#FDF2F2] px-2 py-2"
-          >
-            <p class="text-[9px] font-bold uppercase tracking-wide text-[#9B1A1A]">
-              Cooldown: {{ tiempoCooldownTexto }}
-            </p>
-          </div>
-
-          <div class="mt-auto grid grid-cols-2 gap-2 border-t border-[#EBEBEB] pt-3">
-
+          <!-- ACCIONES DIRECTAS EN TARJETA -->
+          <div class="mt-auto flex items-center gap-2 border-t border-[#EBEBEB] pt-3.5">
             <button
               type="button"
               (click)="abrirDetalle(emergencia)"
-              class="h-9 touch-manipulation rounded-[4px] border border-[#CECECE] bg-white px-2 text-[10px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] sm:text-[11px]"
+              class="h-10 flex-1 rounded-[4px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
             >
-              Detalle
+              Ver Detalle
             </button>
 
             <button
@@ -402,418 +309,235 @@
               type="button"
               (click)="aceptarEmergencia(emergencia)"
               [disabled]="emergencia.aceptando || cooldownActivo"
-              class="h-9 touch-manipulation rounded-[4px] bg-[#9B1A1A] px-2 text-[10px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] disabled:cursor-not-allowed disabled:bg-[#C9A0A0] sm:text-[11px]"
+              class="h-10 flex-1 rounded-[4px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] disabled:cursor-not-allowed disabled:bg-[#C9A0A0]"
             >
-              <span *ngIf="!emergencia.aceptando && !cooldownActivo">Aceptar</span>
-              <span *ngIf="emergencia.aceptando">...</span>
-              <span *ngIf="!emergencia.aceptando && cooldownActivo">Bloqueado</span>
+              <span *ngIf="!emergencia.aceptando && !cooldownActivo">Aceptar y Donar</span>
+              <span *ngIf="emergencia.aceptando">Procesando...</span>
+              <span *ngIf="!emergencia.aceptando && cooldownActivo">En Cooldown</span>
             </button>
 
             <button
-              *ngIf="!emergencia.puedeAceptar"
+              *ngIf="!emergencia.puedeAceptar && emergencia.estado_normalizado === 'EN_PROCESO'"
               type="button"
-              (click)="abrirDetalle(emergencia)"
-              class="h-9 touch-manipulation rounded-[4px] bg-[#FAFAFA] px-2 text-[10px] font-bold uppercase tracking-wide text-gray-500 transition hover:bg-[#FDF2F2] hover:text-[#9B1A1A] sm:text-[11px]"
+              (click)="verEnMapa(emergencia)"
+              class="h-10 flex-1 rounded-[4px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515]"
             >
-              Ver
+              Ruta al Hospital
             </button>
-
           </div>
-
         </div>
-
       </article>
-
     </section>
 
-    <!-- EMPTY -->
+    <!-- ESTADO VACIO -->
     <section
       *ngIf="!isLoading && emergenciasFiltradas.length === 0"
-      class="rounded-[6px] border border-[#DADADA] bg-white p-5"
+      class="rounded-[6px] border border-[#DADADA] bg-white p-6 text-center"
     >
-      <div class="rounded-[4px] border border-[#E8BFBF] bg-[#FDF2F2] px-4 py-4">
-        <h2 class="text-[14px] font-bold text-[#7A1A1A]">
-          No hay emergencias para mostrar
-        </h2>
+      <h2 class="text-[15px] font-bold text-gray-900">
+        No hay emergencias en esta vista
+      </h2>
+      <p class="mt-1 text-[13px] text-gray-500">
+        {{ vistaSeleccionada === 'COMPATIBLES'
+          ? 'Por el momento no hay solicitudes abiertas compatibles con tu sangre.'
+          : 'Aún no has creado ni aceptado solicitudes de emergencia.' }}
+      </p>
 
-        <p class="mt-1 text-[13px] leading-5 text-[#7A1A1A]">
-          No se encontraron emergencias con los filtros actuales.
-        </p>
+      <div class="mt-4 flex justify-center gap-2">
+        <button
+          *ngIf="hayFiltrosActivos"
+          type="button"
+          (click)="limpiarFiltros()"
+          class="h-10 rounded-[4px] border border-[#CECECE] bg-white px-4 text-[11px] font-bold uppercase tracking-wide text-gray-700"
+        >
+          Limpiar Filtros
+        </button>
 
-        <div class="mt-4 grid grid-cols-2 gap-2 sm:flex">
-          <button
-            type="button"
-            (click)="limpiarFiltros()"
-            class="h-10 touch-manipulation rounded-[4px] border border-[#E8BFBF] bg-white px-4 text-[11px] font-bold uppercase tracking-wide text-[#9B1A1A]"
-          >
-            Limpiar
-          </button>
-
-          <button
-            type="button"
-            (click)="recargar()"
-            class="h-10 touch-manipulation rounded-[4px] bg-[#9B1A1A] px-4 text-[11px] font-bold uppercase tracking-wide text-white"
-          >
-            Recargar
-          </button>
-        </div>
+        <button
+          type="button"
+          (click)="registrarEmergencia()"
+          class="h-10 rounded-[4px] bg-[#9B1A1A] px-4 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-[#7A1515]"
+        >
+          Solicitar Sangre
+        </button>
       </div>
     </section>
-
-    <p class="mt-5 text-center text-[11px] tracking-wide text-gray-400">
-      Proyecto académico · Ingeniería de la Calidad
-    </p>
 
   </div>
 
 </main>
 
-<!-- PANEL DETALLE -->
-<div
-  *ngIf="emergenciaSeleccionada as detalle"
-  class="fixed inset-0 z-[10000]"
->
-
+<!-- PANEL LATERAL DETALLE -->
+<div *ngIf="emergenciaSeleccionada as detalle" class="fixed inset-0 z-[10000]">
   <button
     type="button"
     (click)="cerrarDetalle()"
-    class="absolute inset-0 h-full w-full bg-black/35 backdrop-blur-[1px]"
+    class="absolute inset-0 h-full w-full bg-black/40 backdrop-blur-[1px]"
     aria-label="Cerrar detalle"
   ></button>
 
-  <aside class="absolute bottom-0 left-0 right-0 max-h-[88dvh] overflow-y-auto rounded-t-[18px] border border-[#DADADA] bg-white shadow-2xl lg:bottom-0 lg:left-auto lg:top-0 lg:h-full lg:max-h-none lg:w-[460px] lg:rounded-l-[18px] lg:rounded-tr-none">
+  <aside class="absolute bottom-0 left-0 right-0 max-h-[90dvh] overflow-y-auto rounded-t-[16px] border border-[#DADADA] bg-white shadow-2xl lg:bottom-0 lg:left-auto lg:top-0 lg:h-full lg:max-h-none lg:w-[460px] lg:rounded-l-[12px] lg:rounded-tr-none">
 
     <!-- HEADER DETALLE -->
-    <div class="sticky top-0 z-10 border-b border-[#EBEBEB] bg-white px-4 py-4">
-
-      <div class="flex items-start justify-between gap-3">
-
-        <div class="min-w-0">
-          <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#9B1A1A]">
-            Emergencia #{{ detalle.nro_emergencia }}
-          </p>
-
-          <h2 class="mt-1 text-[16px] font-black uppercase leading-snug text-gray-900">
-            {{ detalle.hospital }}
-          </h2>
-
-          <p class="mt-1 text-[12px] leading-5 text-gray-500">
-            {{ detalle.fecha }} · {{ detalle.hora }}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          (click)="cerrarDetalle()"
-          class="flex h-9 w-9 flex-shrink-0 touch-manipulation items-center justify-center rounded-full border border-[#CECECE] bg-white text-gray-500 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
-        >
-          ✕
-        </button>
-
+    <div class="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#EBEBEB] bg-white px-5 py-4">
+      <div class="min-w-0">
+        <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#9B1A1A]">
+          Emergencia #{{ detalle.nro_emergencia }}
+        </p>
+        <h2 class="mt-0.5 text-[16px] font-black uppercase text-gray-900">
+          {{ detalle.hospital }}
+        </h2>
+        <p class="text-[12px] text-gray-500">
+          {{ detalle.fecha }} · {{ detalle.hora }}
+        </p>
       </div>
 
+      <button
+        type="button"
+        (click)="cerrarDetalle()"
+        class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[#CECECE] bg-white text-gray-500 hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
+      >
+        ✕
+      </button>
     </div>
 
-    <div class="space-y-4 px-4 py-4">
+    <div class="space-y-4 px-5 py-4">
 
-      <!-- RESUMEN -->
+      <!-- RESUMEN RAPIDO -->
       <section class="grid grid-cols-3 gap-2">
-
-        <div class="rounded-[6px] bg-[#FDF2F2] px-3 py-3 text-center">
-          <p class="text-[9px] font-bold uppercase tracking-wide text-[#7A1A1A]">
-            Sangre
-          </p>
-          <p class="mt-1 text-[26px] font-black text-[#9B1A1A]">
-            {{ grupoSanguineo(detalle) }}
-          </p>
+        <div class="rounded-[6px] border border-[#E8BFBF] bg-[#FDF2F2] px-3 py-3 text-center">
+          <p class="text-[9px] font-bold uppercase text-[#7A1A1A]">Sangre</p>
+          <p class="mt-1 text-[24px] font-black text-[#9B1A1A]">{{ grupoSanguineo(detalle) }}</p>
         </div>
 
-        <div class="rounded-[6px] bg-[#FAFAFA] px-3 py-3 text-center">
-          <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-            Estado
-          </p>
-          <p class="mt-2 text-[11px] font-bold uppercase text-gray-900">
-            {{ textoEstado(detalle.estado_normalizado) }}
-          </p>
+        <div class="rounded-[6px] border border-[#EBEBEB] bg-[#FAFAFA] px-3 py-3 text-center">
+          <p class="text-[9px] font-bold uppercase text-gray-400">Estado</p>
+          <p class="mt-2 text-[11px] font-bold uppercase text-gray-900">{{ textoEstado(detalle.estado_normalizado) }}</p>
         </div>
 
-        <div class="rounded-[6px] bg-[#FAFAFA] px-3 py-3 text-center">
-          <p class="text-[9px] font-bold uppercase tracking-wide text-gray-400">
-            Prioridad
-          </p>
-          <p class="mt-2 text-[11px] font-bold uppercase text-gray-900">
-            {{ detalle.prioridad }}
-          </p>
+        <div class="rounded-[6px] border border-[#EBEBEB] bg-[#FAFAFA] px-3 py-3 text-center">
+          <p class="text-[9px] font-bold uppercase text-gray-400">Prioridad</p>
+          <p class="mt-2 text-[11px] font-bold uppercase text-gray-900">{{ detalle.prioridad }}</p>
         </div>
-
       </section>
 
-      <!-- ALERTA COOLDOWN EN DETALLE -->
-      <section
-        *ngIf="detalle.puedeAceptar && cooldownActivo"
-        class="rounded-[6px] border border-[#E8BFBF] bg-[#FDF2F2] px-4 py-4"
-      >
-        <p class="text-[10px] font-bold uppercase tracking-wide text-[#9B1A1A]">
-          Candado biológico activo
-        </p>
+      <!-- CONTACTO DIRECTO -->
+      <section class="space-y-2.5">
+        <article class="rounded-[6px] border border-[#EBEBEB] bg-[#FAFAFA] p-4">
+          <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Solicitante / Paciente</p>
+          <h3 class="mt-1 text-[15px] font-black text-gray-900">{{ detalle.receptor_nombre }}</h3>
 
-        <h3 class="mt-1 text-[18px] font-black text-[#9B1A1A]">
-          {{ tiempoCooldownTexto }}
-        </h3>
-
-        <p class="mt-1 text-[12px] leading-5 text-[#7A1A1A]">
-          Podrás volver a donar el {{ fechaHabilitacionTexto }}.
-        </p>
-      </section>
-
-      <!-- PERSONAS -->
-      <section class="grid gap-3">
-
-        <!-- RECEPTOR -->
-        <article class="rounded-[6px] border border-[#EBEBEB] bg-[#FAFAFA] px-4 py-4">
-          <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
-            Receptor
-          </p>
-
-          <h3 class="mt-1 text-[15px] font-black text-gray-900">
-            {{ detalle.receptor_nombre }}
-          </h3>
-
-          <div class="mt-3 grid gap-2">
-
+          <div class="mt-3 flex flex-wrap gap-2">
             <a
               *ngIf="detalle.receptor_telefono"
               [href]="'tel:' + detalle.receptor_telefono"
-              class="flex h-10 items-center justify-between rounded-[4px] border border-[#DADADA] bg-white px-3 text-[12px] font-bold text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
+              class="inline-flex h-9 items-center gap-2 rounded-[4px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase text-white hover:bg-[#7A1515]"
             >
-              <span>Teléfono</span>
-              <span class="truncate pl-3 text-[#9B1A1A]">{{ detalle.receptor_telefono }}</span>
+              Llamar: {{ detalle.receptor_telefono }}
             </a>
-
             <a
               *ngIf="detalle.receptor_correo"
               [href]="'mailto:' + detalle.receptor_correo"
-              class="flex h-10 items-center justify-between rounded-[4px] border border-[#DADADA] bg-white px-3 text-[12px] font-bold text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
+              class="inline-flex h-9 items-center rounded-[4px] border border-[#DADADA] bg-white px-3 text-[11px] font-bold text-gray-700 hover:border-[#9B1A1A]"
             >
-              <span>Correo</span>
-              <span class="truncate pl-3 text-[#9B1A1A]">{{ detalle.receptor_correo }}</span>
+              {{ detalle.receptor_correo }}
             </a>
-
-            <p
-              *ngIf="!tieneContactoReceptor(detalle)"
-              class="rounded-[4px] border border-[#DADADA] bg-white px-3 py-3 text-[12px] text-gray-400"
-            >
-              El receptor no tiene contacto registrado.
-            </p>
-
           </div>
         </article>
 
-        <!-- DONADOR -->
-        <article
-          *ngIf="tieneDonador(detalle)"
-          class="rounded-[6px] border border-green-200 bg-green-50 px-4 py-4"
-        >
-          <p class="text-[10px] font-bold uppercase tracking-wide text-green-700">
-            Donador asignado
-          </p>
+        <article *ngIf="tieneDonador(detalle)" class="rounded-[6px] border border-green-200 bg-green-50 p-4">
+          <p class="text-[10px] font-bold uppercase tracking-wide text-green-700">Donante Comprometido</p>
+          <h3 class="mt-1 text-[15px] font-black text-gray-900">{{ detalle.donador_nombre }}</h3>
 
-          <h3 class="mt-1 text-[15px] font-black text-gray-900">
-            {{ detalle.donador_nombre }}
-          </h3>
-
-          <div class="mt-3 grid gap-2">
-
+          <div class="mt-3 flex flex-wrap gap-2">
             <a
               *ngIf="detalle.donador_telefono"
               [href]="'tel:' + detalle.donador_telefono"
-              class="flex h-10 items-center justify-between rounded-[4px] border border-green-200 bg-white px-3 text-[12px] font-bold text-gray-700 transition hover:text-green-700"
+              class="inline-flex h-9 items-center gap-2 rounded-[4px] bg-green-700 px-3 text-[11px] font-bold uppercase text-white hover:bg-green-800"
             >
-              <span>Teléfono</span>
-              <span class="truncate pl-3 text-green-700">{{ detalle.donador_telefono }}</span>
+              Llamar: {{ detalle.donador_telefono }}
             </a>
-
-            <a
-              *ngIf="detalle.donador_correo"
-              [href]="'mailto:' + detalle.donador_correo"
-              class="flex h-10 items-center justify-between rounded-[4px] border border-green-200 bg-white px-3 text-[12px] font-bold text-gray-700 transition hover:text-green-700"
-            >
-              <span>Correo</span>
-              <span class="truncate pl-3 text-green-700">{{ detalle.donador_correo }}</span>
-            </a>
-
-            <p
-              *ngIf="!tieneContactoDonador(detalle)"
-              class="rounded-[4px] border border-green-200 bg-white px-3 py-3 text-[12px] text-gray-400"
-            >
-              El donador no tiene contacto registrado.
-            </p>
-
           </div>
         </article>
-
-        <!-- SIN DONADOR -->
-        <article
-          *ngIf="!tieneDonador(detalle)"
-          class="rounded-[6px] border border-[#E8BFBF] bg-[#FDF2F2] px-4 py-4"
-        >
-          <p class="text-[10px] font-bold uppercase tracking-wide text-[#9B1A1A]">
-            Donador asignado
-          </p>
-
-          <p class="mt-2 text-[13px] leading-5 text-[#7A1A1A]">
-            Esta emergencia todavía no tiene un donador asignado.
-          </p>
-        </article>
-
       </section>
 
-      <!-- DIAGNOSTICO -->
-      <section class="rounded-[6px] border border-[#EBEBEB] bg-white px-4 py-4">
-        <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
-          Diagnóstico
-        </p>
-        <p class="mt-2 text-[13px] leading-6 text-gray-600">
-          {{ detalle.diagnostico }}
-        </p>
+      <!-- DIAGNOSTICO Y UBICACION -->
+      <section class="rounded-[6px] border border-[#EBEBEB] bg-white p-4">
+        <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Motivo / Diagnóstico</p>
+        <p class="mt-1 text-[13px] leading-6 text-gray-700">{{ detalle.diagnostico }}</p>
+
+        <p class="mt-3 text-[10px] font-bold uppercase tracking-wide text-gray-400">Hospital Destino</p>
+        <p class="mt-1 text-[13px] text-gray-700">{{ detalle.direccion }}</p>
       </section>
 
       <!-- EVIDENCIAS -->
-      <section class="rounded-[6px] border border-[#EBEBEB] bg-white px-4 py-4">
-
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
-              Evidencias
-            </p>
-
-            <h3 class="mt-1 text-[15px] font-black text-gray-900">
-              Archivos adjuntos
-            </h3>
-          </div>
-
-          <span class="rounded-full bg-[#FDF2F2] px-3 py-1 text-[10px] font-bold text-[#9B1A1A]">
+      <section class="rounded-[6px] border border-[#EBEBEB] bg-white p-4">
+        <div class="flex items-center justify-between">
+          <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Evidencia Médica</p>
+          <span class="rounded-full bg-[#FDF2F2] px-2.5 py-0.5 text-[10px] font-bold text-[#9B1A1A]">
             {{ evidenciasDetalle.length }}
           </span>
         </div>
 
-        <div *ngIf="isLoadingEvidencias" class="mt-3 grid grid-cols-3 gap-2">
-          <div
-            *ngFor="let item of [1,2,3]"
-            class="h-24 animate-pulse rounded-[5px] bg-gray-200"
-          ></div>
-        </div>
+        <p *ngIf="isLoadingEvidencias" class="mt-2 text-xs text-gray-400">Cargando archivos...</p>
+        <p *ngIf="!isLoadingEvidencias && errorEvidencias" class="mt-2 text-xs text-[#7A1A1A]">{{ errorEvidencias }}</p>
+        <p *ngIf="!isLoadingEvidencias && !errorEvidencias && evidenciasDetalle.length === 0" class="mt-2 text-xs text-gray-400">
+          Sin archivos adjuntos.
+        </p>
 
-        <div
-          *ngIf="!isLoadingEvidencias && errorEvidencias"
-          class="mt-3 rounded-[4px] border border-[#E8BFBF] bg-[#FDF2F2] px-3 py-3"
-        >
-          <p class="text-[12px] text-[#7A1A1A]">
-            {{ errorEvidencias }}
-          </p>
-        </div>
-
-        <div
-          *ngIf="!isLoadingEvidencias && !errorEvidencias && evidenciasDetalle.length === 0"
-          class="mt-3 rounded-[4px] border border-[#DADADA] bg-[#FAFAFA] px-3 py-3"
-        >
-          <p class="text-[12px] text-gray-400">
-            Esta emergencia no tiene evidencias adjuntas.
-          </p>
-        </div>
-
-        <div
-          *ngIf="!isLoadingEvidencias && evidenciasDetalle.length > 0"
-          class="mt-3 grid grid-cols-3 gap-2"
-        >
-
+        <div *ngIf="!isLoadingEvidencias && evidenciasDetalle.length > 0" class="mt-3 grid grid-cols-3 gap-2">
           <button
             type="button"
             *ngFor="let evidencia of evidenciasDetalle; trackBy: trackByEvidencia"
             (click)="abrirEvidencia(evidencia)"
-            class="group overflow-hidden rounded-[5px] border border-[#DADADA] bg-[#FAFAFA] text-left transition hover:border-[#9B1A1A]"
+            class="overflow-hidden rounded-[5px] border border-[#DADADA] bg-[#FAFAFA] hover:border-[#9B1A1A]"
           >
             <img
               *ngIf="esImagen(evidencia)"
               [src]="obtenerSrcEvidencia(evidencia)"
-              alt="Evidencia de emergencia"
-              class="h-24 w-full object-cover transition group-hover:scale-[1.03]"
-            >
-
+              alt="Evidencia"
+              class="h-20 w-full object-cover"
+            />
             <video
               *ngIf="esVideo(evidencia)"
               [src]="obtenerSrcEvidencia(evidencia)"
-              class="h-24 w-full bg-black object-cover"
+              class="h-20 w-full bg-black object-cover"
               muted
               playsinline
             ></video>
-
-            <div
-              *ngIf="!esImagen(evidencia) && !esVideo(evidencia)"
-              class="flex h-24 items-center justify-center bg-[#FAFAFA] px-2 text-center"
-            >
-              <span class="text-[10px] font-bold uppercase text-gray-400">
-                Archivo
-              </span>
-            </div>
-
-            <div class="px-2 py-2">
-              <p class="truncate text-[9px] font-bold uppercase tracking-wide text-gray-400">
-                {{ evidencia.tipo_archivo || 'Archivo' }}
-              </p>
-            </div>
           </button>
-
         </div>
-
       </section>
 
-      <!-- DIRECCION -->
-      <section class="rounded-[6px] border border-[#EBEBEB] bg-white px-4 py-4">
-        <p class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
-          Dirección / hospital
-        </p>
-        <p class="mt-2 text-[13px] leading-6 text-gray-600">
-          {{ detalle.direccion }}
-        </p>
-      </section>
-
-      <!-- ACCIONES DE ESTADO -->
+      <!-- COMPLETAR / CANCELAR -->
       <section
         *ngIf="puedeCancelar(detalle) || puedeCompletar(detalle)"
-        class="rounded-[6px] border border-[#DADADA] bg-[#FAFAFA] px-4 py-4"
+        class="rounded-[6px] border border-[#DADADA] bg-[#FAFAFA] p-4"
       >
-        <p class="text-[10px] font-bold uppercase tracking-wide text-[#9B1A1A]">
-          Acciones de emergencia
-        </p>
+        <p class="text-[10px] font-bold uppercase tracking-wide text-[#9B1A1A]">Gestión de Estado</p>
 
-        <div *ngIf="puedeCompletar(detalle)" class="mt-3 rounded-[5px] border border-green-200 bg-green-50 px-3 py-3">
+        <div *ngIf="puedeCompletar(detalle)" class="mt-3 rounded-[5px] border border-green-200 bg-green-50 p-3">
           <label class="block">
-            <span class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-green-700">
-              Cantidad extraída en litros
+            <span class="mb-1 block text-[10px] font-bold uppercase text-green-800">
+              Litros donados (Máx. 0.45 L)
             </span>
-
             <input
               type="number"
               min="0.10"
               max="0.45"
               step="0.01"
               [(ngModel)]="cantidadLts"
-              class="h-10 w-full rounded-[4px] border border-green-200 bg-white px-3 text-[13px] font-bold text-gray-900 outline-none focus:border-green-600"
-            >
-            <p class="mt-1 text-[11px] leading-4 text-green-700">
-              Máximo permitido por donación: 0.45 L / 450 ml.
-            </p>
+              class="h-10 w-full rounded-[4px] border border-green-300 bg-white px-3 text-sm font-bold text-gray-900"
+            />
           </label>
 
           <button
             type="button"
             (click)="completarEmergenciaAccion(detalle)"
-            [disabled]="isProcesandoAccion || !cantidadLts || cantidadLts <= 0"
-            class="mt-3 h-10 w-full touch-manipulation rounded-[4px] bg-green-700 px-3 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
+            [disabled]="isProcesandoAccion"
+            class="mt-3 h-10 w-full rounded-[4px] bg-green-700 px-3 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-green-800 disabled:opacity-50"
           >
-            <span *ngIf="!isProcesandoAccion">Completar donación</span>
-            <span *ngIf="isProcesandoAccion">Procesando...</span>
+            {{ isProcesandoAccion ? 'Procesando...' : 'Confirmar Donación Efectiva' }}
           </button>
         </div>
 
@@ -822,23 +546,21 @@
           type="button"
           (click)="cancelarEmergenciaAccion(detalle)"
           [disabled]="isProcesandoAccion"
-          class="mt-3 h-10 w-full touch-manipulation rounded-[4px] border border-[#E8BFBF] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-[#9B1A1A] transition hover:bg-[#FDF2F2] disabled:cursor-not-allowed disabled:opacity-50"
+          class="mt-3 h-10 w-full rounded-[4px] border border-[#E8BFBF] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-[#9B1A1A] hover:bg-[#FDF2F2] disabled:opacity-50"
         >
-          <span *ngIf="!isProcesandoAccion">Cancelar emergencia</span>
-          <span *ngIf="isProcesandoAccion">Procesando...</span>
+          {{ isProcesandoAccion ? 'Procesando...' : 'Cancelar Solicitud' }}
         </button>
-
       </section>
 
-      <!-- ACCIONES GENERALES -->
+      <!-- ACCIONES INFERIORES -->
       <section class="grid grid-cols-2 gap-2 pb-2">
-
         <button
           type="button"
           (click)="verEnMapa(detalle)"
-          class="h-11 touch-manipulation rounded-[4px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A] disabled:cursor-not-allowed disabled:opacity-50"
+          [disabled]="!puedeVerMapa(detalle)"
+          class="h-11 rounded-[4px] border border-[#CECECE] bg-white px-3 text-[11px] font-bold uppercase tracking-wide text-gray-700 hover:border-[#9B1A1A] hover:text-[#9B1A1A] disabled:opacity-40"
         >
-          Ver mapa
+          Abrir Mapa
         </button>
 
         <button
@@ -846,36 +568,31 @@
           type="button"
           (click)="aceptarEmergencia(detalle)"
           [disabled]="detalle.aceptando || cooldownActivo"
-          class="h-11 touch-manipulation rounded-[4px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515] disabled:cursor-not-allowed disabled:bg-[#C9A0A0]"
+          class="h-11 rounded-[4px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-[#7A1515] disabled:bg-[#C9A0A0]"
         >
-          <span *ngIf="!detalle.aceptando && !cooldownActivo">Aceptar</span>
-          <span *ngIf="detalle.aceptando">Aceptando...</span>
-          <span *ngIf="!detalle.aceptando && cooldownActivo">Bloqueado</span>
+          {{ detalle.aceptando ? 'Aceptando...' : (cooldownActivo ? 'En Cooldown' : 'Aceptar Emergencia') }}
         </button>
 
         <button
           *ngIf="!detalle.puedeAceptar"
           type="button"
           (click)="cerrarDetalle()"
-          class="h-11 touch-manipulation rounded-[4px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-[#7A1515]"
+          class="h-11 rounded-[4px] bg-[#9B1A1A] px-3 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-[#7A1515]"
         >
           Cerrar
         </button>
-
       </section>
 
     </div>
 
   </aside>
-
 </div>
 
-<!-- MODAL EVIDENCIA -->
+<!-- MODAL VISOR EVIDENCIA -->
 <div
   *ngIf="evidenciaSeleccionada as evidenciaModal"
   class="fixed inset-0 z-[11000] flex items-center justify-center bg-black/80 px-4 py-4"
 >
-
   <button
     type="button"
     (click)="cerrarEvidencia()"
@@ -884,11 +601,10 @@
   ></button>
 
   <div class="relative z-10 w-full max-w-3xl overflow-hidden rounded-[8px] bg-white p-2 shadow-2xl">
-
     <button
       type="button"
       (click)="cerrarEvidencia()"
-      class="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-[14px] font-bold text-white"
+      class="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-[14px] font-bold text-white"
     >
       ✕
     </button>
@@ -898,7 +614,7 @@
       [src]="evidenciaModal.src"
       alt="Evidencia ampliada"
       class="max-h-[82dvh] w-full rounded-[6px] object-contain"
-    >
+    />
 
     <video
       *ngIf="esVideoModal(evidenciaModal)"
@@ -907,7 +623,5 @@
       controls
       playsinline
     ></video>
-
   </div>
-
 </div>

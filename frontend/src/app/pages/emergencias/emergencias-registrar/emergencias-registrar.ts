@@ -76,6 +76,7 @@ export class EmergenciasRegistrarComponent implements OnInit, OnDestroy {
   errorMessage = '';
   successMessage = '';
   mostrarMapa = true;
+  mostrarCoordenadasManuales = false;
 
   @ViewChild('cameraVideo') cameraVideo?: ElementRef<HTMLVideoElement>;
 

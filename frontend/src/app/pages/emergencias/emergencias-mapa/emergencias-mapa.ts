@@ -9,9 +9,8 @@ import {
   inject
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize } from 'rxjs';
-
 import * as L from 'leaflet';
+import { finalize } from 'rxjs';
 
 import { EmergenciasService } from '../../../services/emergencias';
 
@@ -56,7 +55,6 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
   private emergenciasService = inject(EmergenciasService);
 
   nroEmergencia: number | null = null;
-
   tracking: TrackingEmergencia | null = null;
 
   ubicacionUsuario: Coordenada | null = null;
@@ -72,7 +70,6 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
 
   errorMessage = '';
   successMessage = '';
-
   panelMovilAbierto = false;
 
   private map: L.Map | null = null;
@@ -82,7 +79,10 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
 
   private watchId: number | null = null;
   private ultimoRecalculoRuta = 0;
+  private initTimer: ReturnType<typeof setTimeout> | null = null;
+  private resizeTimer: ReturnType<typeof setTimeout> | null = null;
 
+  //FUNCION ENCARGADA DE LEER EL PARAMETRO DE EMERGENCIA Y CARGAR TRACKING
   ngOnInit(): void {
     this.route.queryParamMap.subscribe((params) => {
       const idParam = params.get('id');
@@ -99,17 +99,22 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
     });
   }
 
+  //FUNCION ENCARGADA DE INICIALIZAR EL MAPA TRAS RENDERIZAR LA VISTA
   ngAfterViewInit(): void {
-    setTimeout(() => {
+    this.initTimer = setTimeout(() => {
       this.inicializarMapa();
     }, 0);
   }
 
+  //FUNCION ENCARGADA DE DETENER SEGUIMIENTO, LIMPIAR TIMERS Y DESTRUIR EL MAPA
   ngOnDestroy(): void {
+    if (this.initTimer !== null) clearTimeout(this.initTimer);
+    if (this.resizeTimer !== null) clearTimeout(this.resizeTimer);
     this.detenerSeguimiento();
     this.destruirMapa();
   }
 
+  //FUNCION ENCARGADA DE OBTENER LOS DATOS DE TRACKING Y HOSPITAL DESDE EL BACKEND
   cargarTracking(nroEmergencia: number): void {
     this.isLoadingTracking = true;
     this.errorMessage = '';
@@ -138,7 +143,6 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
             }
 
             const tracking = res.tracking as TrackingEmergencia;
-
             this.tracking = tracking;
 
             const latHospital = this.convertirNumero(tracking.hospital_latitud);
@@ -151,23 +155,16 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
               return;
             }
 
-            this.ubicacionHospital = {
-              latitud: latHospital,
-              longitud: lngHospital
-            };
-
+            this.ubicacionHospital = { latitud: latHospital, longitud: lngHospital };
             this.dibujarHospital();
             this.centrarMapa();
-
             this.obtenerUbicacionActual(true);
-
             this.cdr.detectChanges();
           });
         },
         error: (err) => {
           this.ngZone.run(() => {
-            console.error('Error cargando tracking:', err);
-            this.errorMessage = err.error?.detail || 'Error al cargar el tracking de la emergencia.';
+            this.errorMessage = err?.error?.detail || 'Error al cargar el tracking de la emergencia.';
             this.tracking = null;
             this.cdr.detectChanges();
           });
@@ -175,6 +172,7 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
       });
   }
 
+  //FUNCION ENCARGADA DE OBTENER LA UBICACION ACTUAL DEL USUARIO POR GPS
   obtenerUbicacionActual(calcularRuta = true): void {
     this.errorMessage = '';
 
@@ -196,7 +194,6 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
           };
 
           this.isObteniendoUbicacion = false;
-
           this.dibujarUsuario();
           this.centrarMapa();
 
@@ -207,13 +204,10 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
           this.cdr.detectChanges();
         });
       },
-      (error) => {
+      () => {
         this.ngZone.run(() => {
-          console.error('Error obteniendo ubicación:', error);
-
-          this.errorMessage = 'No se pudo obtener tu ubicación actual. Revisa permisos de ubicación del navegador.';
+          this.errorMessage = 'No se pudo obtener tu ubicación actual. Revisa permisos de GPS.';
           this.isObteniendoUbicacion = false;
-
           this.cdr.detectChanges();
         });
       },
@@ -225,9 +219,10 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
     );
   }
 
+  //FUNCION ENCARGADA DE CALCULAR LA RUTA EN VEHICULO HACIA EL HOSPITAL CON OSRM
   async calcularRuta(mostrarLoading = true): Promise<void> {
     if (!this.ubicacionUsuario || !this.ubicacionHospital) {
-      this.errorMessage = 'Falta la ubicación del donante o del hospital para calcular la ruta.';
+      this.errorMessage = 'Falta tu ubicación o la del hospital para calcular la ruta.';
       this.cdr.detectChanges();
       return;
     }
@@ -241,16 +236,9 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
       const origenRuteable = await this.obtenerPuntoRuteable(this.ubicacionUsuario);
       const destinoRuteable = await this.obtenerPuntoRuteable(this.ubicacionHospital);
 
-      const origenLng = origenRuteable.longitud;
-      const origenLat = origenRuteable.latitud;
-
-      const destinoLng = destinoRuteable.longitud;
-      const destinoLat = destinoRuteable.latitud;
-
-      const url = `https://router.project-osrm.org/route/v1/driving/${origenLng},${origenLat};${destinoLng},${destinoLat}?overview=full&geometries=geojson&steps=false&alternatives=false&radiuses=5000;5000`;
+      const url = `https://router.project-osrm.org/route/v1/driving/${origenRuteable.longitud},${origenRuteable.latitud};${destinoRuteable.longitud},${destinoRuteable.latitud}?overview=full&geometries=geojson&steps=false&alternatives=false&radiuses=5000;5000`;
 
       const response = await fetch(url);
-
       if (!response.ok) {
         throw new Error(`OSRM respondió con estado ${response.status}`);
       }
@@ -259,7 +247,6 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
       const ruta = res?.routes?.[0];
 
       if (res?.code !== 'Ok' || !ruta || !ruta.geometry?.coordinates?.length) {
-        console.error('OSRM no devolvió ruta válida:', res);
         throw new Error(res?.message || 'No se encontró ruta por caminos.');
       }
 
@@ -271,26 +258,20 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
       this.duracionMinutos = Math.round(ruta.duration / 60);
 
       this.dibujarRuta(coordenadasRuta);
-
-      this.successMessage = 'Ruta por caminos calculada correctamente.';
+      this.successMessage = 'Ruta calculada correctamente.';
       this.errorMessage = '';
-
-    } catch (error) {
-      console.error('Error calculando ruta por caminos:', error);
-
+    } catch {
       this.dibujarRutaDirecta();
-
-      this.errorMessage = 'No se pudo calcular una ruta por caminos. Se muestra una línea directa.';
+      this.errorMessage = 'No se pudo calcular ruta por calles. Se muestra línea directa.';
     } finally {
       this.isCalculandoRuta = false;
       this.cdr.detectChanges();
     }
   }
 
+  //FUNCION ENCARGADA DE ACTIVAR EL SEGUIMIENTO CONTINUO DE POSICION GPS
   activarSeguimiento(): void {
-    if (this.seguimientoActivo) {
-      return;
-    }
+    if (this.seguimientoActivo) return;
 
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       this.errorMessage = 'Tu navegador no permite seguimiento de ubicación.';
@@ -299,7 +280,7 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
     }
 
     this.errorMessage = '';
-    this.successMessage = 'Seguimiento en tiempo real activado.';
+    this.successMessage = 'Seguimiento en vivo activado.';
     this.seguimientoActivo = true;
     this.panelMovilAbierto = false;
     this.cdr.detectChanges();
@@ -315,7 +296,6 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
           this.dibujarUsuario();
 
           const ahora = Date.now();
-
           if (ahora - this.ultimoRecalculoRuta > 20000) {
             this.ultimoRecalculoRuta = ahora;
             this.calcularRuta(false);
@@ -324,10 +304,9 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
           this.cdr.detectChanges();
         });
       },
-      (error) => {
+      () => {
         this.ngZone.run(() => {
-          console.error('Error en seguimiento:', error);
-          this.errorMessage = 'Se perdió el seguimiento de ubicación.';
+          this.errorMessage = 'Se interrumpió la señal de ubicación.';
           this.detenerSeguimiento();
           this.cdr.detectChanges();
         });
@@ -340,15 +319,16 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
     );
   }
 
+  //FUNCION ENCARGADA DE DETENER EL WATCHPOSITION ACTIVO
   detenerSeguimiento(): void {
     if (this.watchId !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
       navigator.geolocation.clearWatch(this.watchId);
     }
-
     this.watchId = null;
     this.seguimientoActivo = false;
   }
 
+  //FUNCION ENCARGADA DE ALTERNAR EL SEGUIMIENTO EN VIVO
   toggleSeguimiento(): void {
     if (this.seguimientoActivo) {
       this.detenerSeguimiento();
@@ -356,10 +336,10 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
       this.cdr.detectChanges();
       return;
     }
-
     this.activarSeguimiento();
   }
 
+  //FUNCION ENCARGADA DE ABRIR LA RUTA EN GOOGLE MAPS EXTERNO
   abrirGoogleMaps(): void {
     if (!this.ubicacionHospital) {
       this.errorMessage = 'No existe ubicación del hospital para abrir navegación.';
@@ -368,7 +348,6 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
     }
 
     const destino = `${this.ubicacionHospital.latitud},${this.ubicacionHospital.longitud}`;
-
     let url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destino)}&travelmode=driving`;
 
     if (this.ubicacionUsuario) {
@@ -388,63 +367,37 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
   }
 
   recargarTracking(): void {
-    if (!this.nroEmergencia) {
-      return;
+    if (this.nroEmergencia) {
+      this.cargarTracking(this.nroEmergencia);
     }
-
-    this.cargarTracking(this.nroEmergencia);
   }
 
   abrirCerrarPanelMovil(): void {
     this.panelMovilAbierto = !this.panelMovilAbierto;
-
-    setTimeout(() => {
+    this.resizeTimer = setTimeout(() => {
       this.map?.invalidateSize();
     }, 200);
   }
 
   centrarEnUsuario(): void {
-    if (!this.map || !this.ubicacionUsuario) {
-      return;
-    }
-
-    this.map.setView(
-      [this.ubicacionUsuario.latitud, this.ubicacionUsuario.longitud],
-      16
-    );
+    if (!this.map || !this.ubicacionUsuario) return;
+    this.map.setView([this.ubicacionUsuario.latitud, this.ubicacionUsuario.longitud], 16);
   }
 
   centrarEnHospital(): void {
-    if (!this.map || !this.ubicacionHospital) {
-      return;
-    }
-
-    this.map.setView(
-      [this.ubicacionHospital.latitud, this.ubicacionHospital.longitud],
-      16
-    );
+    if (!this.map || !this.ubicacionHospital) return;
+    this.map.setView([this.ubicacionHospital.latitud, this.ubicacionHospital.longitud], 16);
   }
 
   get distanciaTexto(): string {
-    if (this.distanciaKm === null) {
-      return '--';
-    }
-
-    return `${this.distanciaKm} km`;
+    return this.distanciaKm === null ? '--' : `${this.distanciaKm} km`;
   }
 
   get duracionTexto(): string {
-    if (this.duracionMinutos === null) {
-      return '--';
-    }
-
-    if (this.duracionMinutos < 60) {
-      return `${this.duracionMinutos} min`;
-    }
-
+    if (this.duracionMinutos === null) return '--';
+    if (this.duracionMinutos < 60) return `${this.duracionMinutos} min`;
     const horas = Math.floor(this.duracionMinutos / 60);
     const minutos = this.duracionMinutos % 60;
-
     return `${horas}h ${minutos}m`;
   }
 
@@ -454,15 +407,9 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
 
   get rolTexto(): string {
     const rol = String(this.tracking?.mi_rol || '').toUpperCase();
-
     if (rol === 'DONANTE') return 'Donante';
     if (rol === 'SOLICITANTE') return 'Solicitante';
-
     return 'Usuario';
-  }
-
-  get estadoTexto(): string {
-    return String(this.tracking?.nombre_estado || 'No definido');
   }
 
   get prioridadTexto(): string {
@@ -474,99 +421,44 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
   }
 
   get direccionDestino(): string {
-    return this.tracking?.direccion || 'Cargando dirección del hospital...';
-  }
-
-  get coordenadaUsuarioTexto(): string {
-    if (!this.ubicacionUsuario) {
-      return 'Ubicación no detectada';
-    }
-
-    return `${this.ubicacionUsuario.latitud.toFixed(6)}, ${this.ubicacionUsuario.longitud.toFixed(6)}`;
-  }
-
-  get coordenadaHospitalTexto(): string {
-    if (!this.ubicacionHospital) {
-      return 'Hospital sin coordenadas';
-    }
-
-    return `${this.ubicacionHospital.latitud.toFixed(6)}, ${this.ubicacionHospital.longitud.toFixed(6)}`;
+    return this.tracking?.direccion || 'Cargando dirección...';
   }
 
   get estadoOperacionTexto(): string {
     if (this.isLoadingTracking) return 'Cargando emergencia';
-    if (this.isObteniendoUbicacion) return 'Buscando tu ubicación';
+    if (this.isObteniendoUbicacion) return 'Buscando tu GPS';
     if (this.isCalculandoRuta) return 'Calculando ruta';
     if (this.seguimientoActivo) return 'Tracking en vivo';
-    if (this.puedeTrazarRuta) return 'Ruta lista';
-
-    return 'Esperando ubicación';
-  }
-
-  get tieneRuta(): boolean {
-    return this.distanciaKm !== null;
+    if (this.distanciaKm !== null) return 'Ruta lista';
+    return 'Esperando GPS';
   }
 
   clasePrioridad(): string {
     const prioridad = this.prioridadTexto;
-
-    if (prioridad === 'ALTA') {
-      return 'bg-[#9B1A1A] text-white';
-    }
-
-    if (prioridad === 'MEDIA') {
-      return 'bg-amber-600 text-white';
-    }
-
-    if (prioridad === 'BAJA') {
-      return 'bg-gray-600 text-white';
-    }
-
-    return 'bg-gray-500 text-white';
-  }
-
-  claseEstadoLive(): string {
-    if (this.seguimientoActivo) {
-      return 'bg-green-100 text-green-700 border-green-200';
-    }
-
-    if (this.isCalculandoRuta || this.isObteniendoUbicacion || this.isLoadingTracking) {
-      return 'bg-amber-100 text-amber-700 border-amber-200';
-    }
-
-    if (this.tieneRuta) {
-      return 'bg-[#FDF2F2] text-[#9B1A1A] border-[#E8BFBF]';
-    }
-
-    return 'bg-gray-100 text-gray-600 border-gray-200';
+    if (prioridad === 'ALTA') return 'bg-[#9B1A1A] text-white';
+    if (prioridad === 'MEDIA') return 'bg-amber-600 text-white';
+    return 'bg-gray-600 text-white';
   }
 
   private inicializarMapa(): void {
-    if (this.map) {
-      return;
-    }
+    if (this.map) return;
 
     const contenedor = document.getElementById('tracking-map');
-
-    if (!contenedor) {
-      return;
-    }
+    if (!contenedor) return;
 
     this.map = L.map('tracking-map', {
       zoomControl: false,
       attributionControl: true
     }).setView([-17.7833, -63.1821], 13);
 
-    L.control.zoom({
-      position: 'bottomright'
-    }).addTo(this.map);
+    L.control.zoom({ position: 'bottomright' }).addTo(this.map);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap'
     }).addTo(this.map);
 
-    setTimeout(() => {
+    this.resizeTimer = setTimeout(() => {
       this.map?.invalidateSize();
       this.dibujarHospital();
       this.dibujarUsuario();
@@ -579,16 +471,13 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
       this.map.remove();
       this.map = null;
     }
-
     this.marcadorUsuario = null;
     this.marcadorHospital = null;
     this.rutaLayer = null;
   }
 
   private dibujarUsuario(): void {
-    if (!this.map || !this.ubicacionUsuario) {
-      return;
-    }
+    if (!this.map || !this.ubicacionUsuario) return;
 
     const latLng: L.LatLngExpression = [
       this.ubicacionUsuario.latitud,
@@ -596,10 +485,7 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
     ];
 
     if (!this.marcadorUsuario) {
-      this.marcadorUsuario = L.marker(latLng, {
-        icon: this.crearIconoUsuario()
-      }).addTo(this.map);
-
+      this.marcadorUsuario = L.marker(latLng, { icon: this.crearIconoUsuario() }).addTo(this.map);
       this.marcadorUsuario.bindPopup('Tu ubicación actual');
       return;
     }
@@ -608,9 +494,7 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
   }
 
   private dibujarHospital(): void {
-    if (!this.map || !this.ubicacionHospital) {
-      return;
-    }
+    if (!this.map || !this.ubicacionHospital) return;
 
     const latLng: L.LatLngExpression = [
       this.ubicacionHospital.latitud,
@@ -620,26 +504,26 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
     const nombre = this.tracking?.nombre_hospital || 'Hospital destino';
     const direccion = this.tracking?.direccion || '';
 
+    const popupEl = document.createElement('div');
+    const tituloEl = document.createElement('strong');
+    tituloEl.textContent = nombre;
+    const brEl = document.createElement('br');
+    const dirEl = document.createElement('span');
+    dirEl.textContent = direccion;
+    popupEl.append(tituloEl, brEl, dirEl);
+
     if (!this.marcadorHospital) {
-      this.marcadorHospital = L.marker(latLng, {
-        icon: this.crearIconoHospital()
-      }).addTo(this.map);
-
-      this.marcadorHospital.bindPopup(`
-        <strong>${this.escaparHtml(nombre)}</strong><br>
-        <span>${this.escaparHtml(direccion)}</span>
-      `);
-
+      this.marcadorHospital = L.marker(latLng, { icon: this.crearIconoHospital() }).addTo(this.map);
+      this.marcadorHospital.bindPopup(popupEl);
       return;
     }
 
     this.marcadorHospital.setLatLng(latLng);
+    this.marcadorHospital.setPopupContent(popupEl);
   }
 
   private dibujarRuta(coordenadasRuta: L.LatLngExpression[]): void {
-    if (!this.map) {
-      return;
-    }
+    if (!this.map) return;
 
     if (this.rutaLayer) {
       this.rutaLayer.removeFrom(this.map);
@@ -652,26 +536,14 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
       color: '#9B1A1A'
     }).addTo(this.map);
 
-    this.map.fitBounds(this.rutaLayer.getBounds(), {
-      padding: [45, 45],
-      maxZoom: 16
-    });
+    this.map.fitBounds(this.rutaLayer.getBounds(), { padding: [45, 45], maxZoom: 16 });
   }
 
   private dibujarRutaDirecta(): void {
-    if (!this.ubicacionUsuario || !this.ubicacionHospital || !this.map) {
-      return;
-    }
+    if (!this.ubicacionUsuario || !this.ubicacionHospital || !this.map) return;
 
-    const origen: L.LatLngExpression = [
-      this.ubicacionUsuario.latitud,
-      this.ubicacionUsuario.longitud
-    ];
-
-    const destino: L.LatLngExpression = [
-      this.ubicacionHospital.latitud,
-      this.ubicacionHospital.longitud
-    ];
+    const origen: L.LatLngExpression = [this.ubicacionUsuario.latitud, this.ubicacionUsuario.longitud];
+    const destino: L.LatLngExpression = [this.ubicacionHospital.latitud, this.ubicacionHospital.longitud];
 
     this.distanciaKm = this.calcularDistanciaLinealKm(
       this.ubicacionUsuario.latitud,
@@ -679,7 +551,6 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
       this.ubicacionHospital.latitud,
       this.ubicacionHospital.longitud
     );
-
     this.duracionMinutos = null;
 
     if (this.rutaLayer) {
@@ -694,34 +565,20 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
       dashArray: '8, 8'
     }).addTo(this.map);
 
-    this.map.fitBounds(this.rutaLayer.getBounds(), {
-      padding: [45, 45],
-      maxZoom: 16
-    });
+    this.map.fitBounds(this.rutaLayer.getBounds(), { padding: [45, 45], maxZoom: 16 });
   }
 
   centrarMapa(): void {
-    if (!this.map) {
-      return;
-    }
+    if (!this.map) return;
 
     if (this.rutaLayer) {
-      this.map.fitBounds(this.rutaLayer.getBounds(), {
-        padding: [45, 45],
-        maxZoom: 16
-      });
+      this.map.fitBounds(this.rutaLayer.getBounds(), { padding: [45, 45], maxZoom: 16 });
       return;
     }
 
     const puntos: L.LatLngExpression[] = [];
-
-    if (this.ubicacionUsuario) {
-      puntos.push([this.ubicacionUsuario.latitud, this.ubicacionUsuario.longitud]);
-    }
-
-    if (this.ubicacionHospital) {
-      puntos.push([this.ubicacionHospital.latitud, this.ubicacionHospital.longitud]);
-    }
+    if (this.ubicacionUsuario) puntos.push([this.ubicacionUsuario.latitud, this.ubicacionUsuario.longitud]);
+    if (this.ubicacionHospital) puntos.push([this.ubicacionHospital.latitud, this.ubicacionHospital.longitud]);
 
     if (puntos.length === 0) {
       this.map.setView([-17.7833, -63.1821], 13);
@@ -733,37 +590,21 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
       return;
     }
 
-    const bounds = L.latLngBounds(puntos);
-    this.map.fitBounds(bounds, {
-      padding: [45, 45],
-      maxZoom: 16
-    });
+    this.map.fitBounds(L.latLngBounds(puntos), { padding: [45, 45], maxZoom: 16 });
   }
 
   private async obtenerPuntoRuteable(coordenada: Coordenada): Promise<Coordenada> {
     try {
       const url = `https://router.project-osrm.org/nearest/v1/driving/${coordenada.longitud},${coordenada.latitud}?number=1`;
-
       const response = await fetch(url);
-
-      if (!response.ok) {
-        return coordenada;
-      }
+      if (!response.ok) return coordenada;
 
       const res = await response.json();
       const location = res?.waypoints?.[0]?.location;
+      if (!location || location.length < 2) return coordenada;
 
-      if (!location || location.length < 2) {
-        return coordenada;
-      }
-
-      return {
-        latitud: Number(location[1]),
-        longitud: Number(location[0])
-      };
-
-    } catch (error) {
-      console.warn('No se pudo ajustar punto a carretera:', error);
+      return { latitud: Number(location[1]), longitud: Number(location[0]) };
+    } catch {
       return coordenada;
     }
   }
@@ -771,24 +612,7 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
   private crearIconoUsuario(): L.DivIcon {
     return L.divIcon({
       className: '',
-      html: `
-        <div style="
-          width:36px;
-          height:36px;
-          border-radius:999px;
-          background:#2563EB;
-          border:4px solid white;
-          box-shadow:0 12px 28px rgba(0,0,0,.28);
-          display:flex;
-          align-items:center;
-          justify-content:center;
-          color:white;
-          font-weight:900;
-          font-size:12px;
-        ">
-          YO
-        </div>
-      `,
+      html: `<div style="width:36px;height:36px;border-radius:999px;background:#2563EB;border:4px solid white;box-shadow:0 8px 20px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:11px;">YO</div>`,
       iconSize: [36, 36],
       iconAnchor: [18, 18],
       popupAnchor: [0, -18]
@@ -798,25 +622,7 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
   private crearIconoHospital(): L.DivIcon {
     return L.divIcon({
       className: '',
-      html: `
-        <div style="
-          width:40px;
-          height:40px;
-          border-radius:12px;
-          background:#9B1A1A;
-          border:4px solid white;
-          box-shadow:0 12px 28px rgba(0,0,0,.3);
-          display:flex;
-          align-items:center;
-          justify-content:center;
-          color:white;
-          font-weight:900;
-          font-size:24px;
-          line-height:1;
-        ">
-          +
-        </div>
-      `,
+      html: `<div style="width:40px;height:40px;border-radius:10px;background:#9B1A1A;border:4px solid white;box-shadow:0 8px 20px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:22px;line-height:1;">+</div>`,
       iconSize: [40, 40],
       iconAnchor: [20, 40],
       popupAnchor: [0, -40]
@@ -825,42 +631,22 @@ export class EmergenciasMapaComponent implements OnInit, AfterViewInit, OnDestro
 
   private calcularDistanciaLinealKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
     const radioTierraKm = 6371;
-
-    const dLat = this.gradosARadianes(lat2 - lat1);
-    const dLon = this.gradosARadianes(lon2 - lon1);
+    const dLat = (lat2 - lat1) * (Math.PI / 180);
+    const dLon = (lon2 - lon1) * (Math.PI / 180);
 
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(this.gradosARadianes(lat1)) *
-      Math.cos(this.gradosARadianes(lat2)) *
+      Math.cos(lat1 * (Math.PI / 180)) *
+      Math.cos(lat2 * (Math.PI / 180)) *
       Math.sin(dLon / 2) *
       Math.sin(dLon / 2);
 
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-    return Number((radioTierraKm * c).toFixed(2));
-  }
-
-  private gradosARadianes(grados: number): number {
-    return grados * (Math.PI / 180);
+    return Number((radioTierraKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(2));
   }
 
   private convertirNumero(valor: number | string | null | undefined): number | null {
-    if (valor === null || valor === undefined || valor === '') {
-      return null;
-    }
-
+    if (valor === null || valor === undefined || valor === '') return null;
     const numero = Number(valor);
-
     return Number.isFinite(numero) ? numero : null;
-  }
-
-  private escaparHtml(valor: string): string {
-    return String(valor || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
   }
 }
