@@ -66,19 +66,15 @@ export class HospitalesComponent implements OnInit, OnDestroy {
   isLoadingBanco = false;
   isSaving = false;
   isDeleting = false;
-  isAjustandoStock = false;
 
   errorMessage = '';
   successMessage = '';
 
   mostrarFormulario = false;
   mostrarMapaFormulario = false;
-  mostrarModalAjuste = false;
 
   modoFormulario: ModoFormulario = 'CREAR';
   hospitalSeleccionado: Hospital | null = null;
-  itemAjuste: BancoSangreItem | null = null;
-  deltaLitros = 0.45;
 
   hospitalForm: FormGroup = this.fb.group({
     nombre_hospital: ['', [Validators.required, Validators.minLength(3)]],
@@ -104,7 +100,7 @@ export class HospitalesComponent implements OnInit, OnDestroy {
     if (this.toastTimer !== null) clearTimeout(this.toastTimer);
   }
 
-  //FUNCION ENCARGADA DE CARGAR HOSPITALES Y SELECCIONAR UNO PARA SU BANCO DE SANGRE
+  //FUNCION ENCARGADA DE CARGAR HOSPITALES Y SELECCIONAR UNO PARA VER SU BANCO DE SANGRE
   cargarHospitales(limpiarMensajes: boolean = true): void {
     this.isLoading = true;
 
@@ -158,7 +154,7 @@ export class HospitalesComponent implements OnInit, OnDestroy {
       });
   }
 
-  //FUNCION ENCARGADA DE CONSULTAR EL BANCO DE SANGRE DE UN HOSPITAL
+  //FUNCION ENCARGADA DE CONSULTAR EL BANCO DE SANGRE DE UN HOSPITAL EN SOLO LECTURA
   verBancoSangre(hospital: Hospital): void {
     this.hospitalBancoActivo = hospital;
     this.isLoadingBanco = true;
@@ -184,64 +180,6 @@ export class HospitalesComponent implements OnInit, OnDestroy {
         error: () => {
           this.ngZone.run(() => {
             this.bancoItems = [];
-            this.cdr.detectChanges();
-          });
-        }
-      });
-  }
-
-  //FUNCION ENCARGADA DE ABRIR EL MODAL PARA AJUSTAR LITROS DE UN GRUPO SANGUINEO
-  abrirAjusteStock(item: BancoSangreItem): void {
-    if (!this.esAdministrador) return;
-    this.itemAjuste = item;
-    this.deltaLitros = 0.45;
-    this.mostrarModalAjuste = true;
-    this.cdr.detectChanges();
-  }
-
-  //FUNCION ENCARGADA DE GUARDAR EL AJUSTE DE LITROS EN EL BANCO SANGUINEO
-  confirmarAjusteStock(): void {
-    if (!this.esAdministrador || !this.hospitalBancoActivo || !this.itemAjuste) return;
-
-    const delta = Number(this.deltaLitros);
-    if (!delta || delta === 0) {
-      this.errorMessage = 'Ingresa una variación distinta de 0 (positiva para sumar, negativa para descontar).';
-      this.cdr.detectChanges();
-      return;
-    }
-
-    this.isAjustandoStock = true;
-    this.errorMessage = '';
-    this.cdr.detectChanges();
-
-    this.hospitalesService
-      .ajustarBancoHospital(this.hospitalBancoActivo.nro_hospital, {
-        id_sangre: this.itemAjuste.id_sangre,
-        delta_lts: delta
-      })
-      .pipe(
-        finalize(() => {
-          this.ngZone.run(() => {
-            this.isAjustandoStock = false;
-            this.cdr.detectChanges();
-          });
-        })
-      )
-      .subscribe({
-        next: (res) => {
-          this.ngZone.run(() => {
-            this.mostrarModalAjuste = false;
-            this.successMessage = res?.message || 'Stock del banco sanguíneo actualizado.';
-            if (this.hospitalBancoActivo) {
-              this.verBancoSangre(this.hospitalBancoActivo);
-            }
-            this.limpiarMensajeExito();
-            this.cdr.detectChanges();
-          });
-        },
-        error: (err) => {
-          this.ngZone.run(() => {
-            this.errorMessage = err?.error?.detail || 'No se pudo actualizar el inventario.';
             this.cdr.detectChanges();
           });
         }
