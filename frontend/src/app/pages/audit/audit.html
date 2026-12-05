@@ -1,5 +1,18 @@
 <main class="min-h-dvh bg-[#EBEBEB] px-4 py-6 sm:px-6 lg:px-8">
 
+  <!-- TOAST -->
+  <div
+    *ngIf="toast"
+    role="status"
+    aria-live="polite"
+    [ngClass]="toast.type === 'error'
+      ? 'border-l-[#9B1A1A] bg-[#FDF2F2] text-[#7A1A1A]'
+      : 'border-l-emerald-700 bg-white text-gray-900'"
+    class="fixed right-4 top-4 z-50 rounded-[4px] border border-[#DADADA] border-l-[3px] px-4 py-3 text-sm font-medium shadow-md"
+  >
+    {{ toast.message }}
+  </div>
+
   <div class="mx-auto w-full max-w-7xl">
 
     <!-- HEADER -->
@@ -10,27 +23,64 @@
           Bitácora del Sistema
         </h1>
         <p class="mt-0.5 text-[12px] text-white/60">
-          Registro de acciones realizadas por los usuarios
+          Registro de acciones realizadas por los usuarios (más recientes primero)
         </p>
       </div>
 
       <!-- ACCIONES -->
-      <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
 
-        <input
-          type="text"
-          [(ngModel)]="filtro"
-          placeholder="Buscar por usuario, acción o CI..."
-          class="w-full sm:max-w-sm rounded-[4px] border border-[#DADADA] bg-white px-4 py-2 text-sm shadow-sm outline-none focus:border-[#9B1A1A]"
-        />
+        <div class="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:max-w-xl">
+          <div class="relative w-full sm:max-w-sm">
+            <input
+              type="text"
+              [(ngModel)]="filtro"
+              placeholder="Buscar por usuario, acción o CI..."
+              class="w-full rounded-[4px] border border-[#DADADA] bg-white px-4 py-2 pr-8 text-sm shadow-sm outline-none focus:border-[#9B1A1A]"
+            />
+            <button
+              *ngIf="filtro"
+              type="button"
+              (click)="limpiarFiltro()"
+              title="Limpiar búsqueda"
+              aria-label="Limpiar búsqueda"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400 hover:text-[#9B1A1A]"
+            >
+              ✕
+            </button>
+          </div>
 
-        <button
-          type="button"
-          (click)="irVolver()"
-          class="h-10 rounded-[3px] bg-[#9B1A1A] px-6 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-[#7A1515]"
-        >
-          Volver
-        </button>
+          <label class="flex items-center gap-2 text-xs font-medium text-gray-600">
+            <span class="whitespace-nowrap">Mostrar:</span>
+            <select
+              [(ngModel)]="limiteVisible"
+              class="rounded-[4px] border border-[#DADADA] bg-white px-2.5 py-2 text-sm text-gray-800 shadow-sm outline-none focus:border-[#9B1A1A]"
+            >
+              <option [ngValue]="20">20</option>
+              <option [ngValue]="50">50</option>
+              <option [ngValue]="100">100</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-2 self-end lg:self-auto">
+          <button
+            type="button"
+            (click)="listarAuditoria()"
+            [disabled]="cargando"
+            class="h-10 rounded-[3px] border border-[#DADADA] bg-[#FAFAFA] px-4 text-[11px] font-bold uppercase tracking-wide text-gray-700 hover:bg-[#F0F0F0] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {{ cargando ? 'Actualizando...' : 'Actualizar' }}
+          </button>
+
+          <button
+            type="button"
+            (click)="irVolver()"
+            class="h-10 rounded-[3px] bg-[#9B1A1A] px-6 text-[11px] font-bold uppercase tracking-wide text-white hover:bg-[#7A1515]"
+          >
+            Volver
+          </button>
+        </div>
 
       </div>
 
@@ -39,10 +89,13 @@
 
         <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FAFAFA] px-4 py-3">
           <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
-            Total registros
+            Mostrando registros
           </p>
           <p class="mt-1 text-[22px] font-bold text-gray-900">
-            {{ audit?.length || 0 }}
+            {{ auditFiltrados.length }}
+            <span *ngIf="audit.length !== auditFiltrados.length" class="text-xs font-medium text-gray-500">
+              / {{ audit.length }}
+            </span>
           </p>
         </div>
 
@@ -75,14 +128,17 @@
 
     <!-- TABLA BITÁCORA -->
     <section
-      *ngIf="!cargando && audit && audit.length > 0"
+      *ngIf="!cargando && auditFiltrados.length > 0"
       class="overflow-hidden rounded-[4px] border border-[#DADADA] bg-white"
     >
 
-      <div class="border-b border-[#EBEBEB] px-5 py-4">
+      <div class="flex items-center justify-between border-b border-[#EBEBEB] px-5 py-4">
         <h2 class="text-[13px] font-bold uppercase tracking-wide text-gray-700">
           Registro de actividad
         </h2>
+        <span class="text-[11px] font-medium text-gray-400">
+          Orden: más recientes primero
+        </span>
       </div>
 
       <div class="overflow-x-auto">
@@ -101,18 +157,16 @@
           <tbody class="divide-y divide-[#EBEBEB]">
 
             <tr
-              *ngFor="let a of auditFiltrados"
-              class="hover:bg-[#FAFAFA] transition"
+              *ngFor="let a of auditFiltrados; trackBy: trackByLogId"
+              class="transition hover:bg-[#FAFAFA]"
             >
-              <td class="px-5 py-3 text-sm text-gray-900">
+              <td class="whitespace-nowrap px-5 py-3 text-sm text-gray-900">
                 {{ a.nro_log }}
               </td>
 
               <td class="px-5 py-3 text-sm font-medium text-gray-900">
                 {{ a.nombre_completo }}
               </td>
-
-
 
               <td class="px-5 py-3 text-sm font-bold uppercase text-[#9B1A1A]">
                 {{ a.accion }}
@@ -122,7 +176,7 @@
                 {{ a.descripcion }}
               </td>
 
-              <td class="px-5 py-3 text-sm text-gray-600">
+              <td class="whitespace-nowrap px-5 py-3 text-sm text-gray-600">
                 {{ a.fecha_hora }}
               </td>
             </tr>
@@ -134,9 +188,24 @@
 
     </section>
 
+    <!-- SIN COINCIDENCIAS CON FILTRO -->
+    <section
+      *ngIf="!cargando && audit.length > 0 && auditFiltrados.length === 0"
+      class="rounded-[4px] border border-[#DADADA] bg-white p-5"
+    >
+      <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FAFAFA] px-4 py-3">
+        <h2 class="text-[14px] font-bold text-gray-900">
+          No se encontraron registros
+        </h2>
+        <p class="mt-1 text-[13px] text-gray-600">
+          No hay coincidencias para "{{ filtro }}".
+        </p>
+      </div>
+    </section>
+
     <!-- EMPTY STATE -->
     <section
-      *ngIf="!cargando && audit && audit.length === 0"
+      *ngIf="!cargando && audit.length === 0"
       class="rounded-[4px] border border-[#DADADA] bg-white p-5"
     >
       <div class="border-l-[3px] border-l-[#9B1A1A] bg-[#FDF2F2] px-4 py-3">
