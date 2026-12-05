@@ -21,7 +21,7 @@
             GESTIÓN DE HOSPITALES Y BANCO DE SANGRE
           </strong>
           <span class="text-[11px] uppercase tracking-wide text-gray-400">
-            Centros médicos, ubicación y stock por grupo sanguíneo
+            Centros médicos y auditoría de ingresos sanguíneos
           </span>
         </div>
       </button>
@@ -61,7 +61,7 @@
 
       <div class="border-r border-[#EBEBEB] px-4 py-4 text-center">
         <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
-          Stock Hospital Seleccionado
+          Total Ingresado (Hospital Seleccionado)
         </p>
         <p class="mt-1 text-[24px] font-bold text-[#9B1A1A]">
           {{ totalLitrosBancoActivo | number:'1.2-2' }} L
@@ -70,10 +70,10 @@
 
       <div class="px-4 py-4 text-center">
         <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">
-          Rol
+          Auditoría Banco
         </p>
         <p class="mt-2 text-[13px] font-bold uppercase text-gray-900">
-          {{ rolUsuario || 'ROL' }}
+          Solo Lectura
         </p>
       </div>
 
@@ -222,12 +222,12 @@
           </form>
         </div>
 
-        <!-- BANCO DE SANGRE DEL HOSPITAL SELECCIONADO -->
+        <!-- BANCO DE SANGRE DEL HOSPITAL SELECCIONADO (AUDITORIA SOLO LECTURA) -->
         <div class="rounded-[4px] border border-[#DADADA] bg-white">
           <div class="flex items-start justify-between gap-2 border-b border-[#EBEBEB] px-5 py-4">
             <div>
               <p class="text-[10px] font-bold uppercase tracking-wide text-[#9B1A1A]">
-                Banco de Sangre
+                Banco de Sangre · Auditoría
               </p>
               <h2 class="mt-0.5 text-[14px] font-bold uppercase text-gray-900">
                 {{ hospitalBancoActivo ? hospitalBancoActivo.nombre_hospital : 'Selecciona un hospital' }}
@@ -239,8 +239,14 @@
             </span>
           </div>
 
+          <div class="border-b border-[#EBEBEB] bg-[#FAFAFA] px-5 py-2.5">
+            <p class="text-[11px] leading-4 text-gray-500">
+              Registro inmutable alimentado únicamente por donaciones efectivas completadas.
+            </p>
+          </div>
+
           <div *ngIf="!hospitalBancoActivo" class="px-5 py-5 text-[13px] text-gray-500">
-            Selecciona un hospital del listado para consultar su inventario sanguíneo.
+            Selecciona un hospital del listado para auditar su inventario sanguíneo.
           </div>
 
           <div *ngIf="hospitalBancoActivo && isLoadingBanco" class="px-5 py-5 text-[13px] text-gray-500">
@@ -256,23 +262,12 @@
                 <span class="text-[14px] font-black text-[#9B1A1A]">
                   {{ item.tipo_sangre }}{{ item.factor_rh }}
                 </span>
-                <span class="ml-2 text-[11px] text-gray-400">#{{ item.nro_banco }}</span>
+                <span class="ml-2 text-[11px] text-gray-400">Almacén #{{ item.nro_banco }}</span>
               </div>
 
-              <div class="flex items-center gap-3">
-                <span class="text-[13px] font-bold text-gray-900">
-                  {{ item.cant_lts_disponible | number:'1.2-2' }} L
-                </span>
-
-                <button
-                  *ngIf="esAdministrador"
-                  type="button"
-                  (click)="abrirAjusteStock(item)"
-                  class="rounded-[3px] border border-[#CECECE] bg-white px-2.5 py-1 text-[10px] font-bold uppercase text-gray-700 hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
-                >
-                  Ajustar
-                </button>
-              </div>
+              <span class="text-[13px] font-bold text-gray-900">
+                {{ item.cant_lts_disponible | number:'1.2-2' }} L
+              </span>
             </div>
 
             <div *ngIf="bancoItems.length === 0" class="px-5 py-5 text-[13px] text-gray-500">
@@ -292,7 +287,7 @@
               Hospitales registrados
             </h1>
             <p class="mt-0.5 text-[12px] text-gray-400">
-              {{ hospitalesFiltrados.length }} hospitales encontrados · Haz clic en un hospital para ver su banco
+              {{ hospitalesFiltrados.length }} hospitales encontrados · Haz clic en un hospital para auditar su banco
             </p>
           </div>
 
@@ -307,7 +302,7 @@
             <button
               type="button"
               (click)="limpiarBusqueda()"
-              class="h-10 rounded-[3px] border border-[#CECECE] bg-white px-4 text-[11px] font-bold uppercase tracking-wide text-gray-700 hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
+              class="h-10 rounded-[3px] border border-[#CECECE] bg-white px-4 text-[11px] font-bold uppercase tracking-wide text-gray-700 transition hover:border-[#9B1A1A] hover:text-[#9B1A1A]"
             >
               Limpiar
             </button>
@@ -448,53 +443,6 @@
       Proyecto académico · Ingeniería de la Calidad
     </p>
 
-  </div>
-
-  <!-- MODAL AJUSTAR LITROS -->
-  <div *ngIf="mostrarModalAjuste && itemAjuste" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-    <div class="w-full max-w-md overflow-hidden rounded-[4px] border border-[#DADADA] bg-white shadow-lg">
-      <div class="bg-[#9B1A1A] px-5 py-4">
-        <h2 class="text-[14px] font-bold uppercase tracking-wide text-white">
-          Ajustar Stock · {{ itemAjuste.tipo_sangre }}{{ itemAjuste.factor_rh }}
-        </h2>
-        <p class="mt-0.5 text-[11px] text-white/70">
-          {{ hospitalBancoActivo?.nombre_hospital }} · Actual: {{ itemAjuste.cant_lts_disponible | number:'1.2-2' }} L
-        </p>
-      </div>
-
-      <div class="space-y-4 p-5">
-        <div>
-          <label class="mb-1 block text-[11px] font-bold uppercase text-gray-600">
-            Variación en litros (+ para ingresar, - para descontar)
-          </label>
-          <input
-            type="number"
-            step="0.01"
-            [(ngModel)]="deltaLitros"
-            class="h-11 w-full rounded-[3px] border border-[#CECECE] bg-[#FAFAFA] px-3 text-sm font-bold text-gray-900 outline-none focus:border-[#9B1A1A] focus:bg-white"
-          />
-        </div>
-
-        <div class="flex justify-end gap-2 border-t border-[#EBEBEB] pt-4">
-          <button
-            type="button"
-            (click)="mostrarModalAjuste = false"
-            class="h-10 rounded-[3px] border border-[#CECECE] bg-white px-4 text-[11px] font-bold uppercase text-gray-700"
-          >
-            Cancelar
-          </button>
-
-          <button
-            type="button"
-            (click)="confirmarAjusteStock()"
-            [disabled]="isAjustandoStock"
-            class="h-10 rounded-[3px] bg-[#9B1A1A] px-5 text-[11px] font-bold uppercase text-white hover:bg-[#7A1515] disabled:opacity-50"
-          >
-            {{ isAjustandoStock ? 'Guardando...' : 'Guardar ajuste' }}
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 
 </main>

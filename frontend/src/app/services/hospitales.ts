@@ -61,11 +61,6 @@ export interface BancoHospitalResponse {
   message?: string;
 }
 
-export interface AjusteBancoRequest {
-  id_sangre: number;
-  delta_lts: number;
-}
-
 @Injectable({
   providedIn: 'root'
 })
@@ -100,13 +95,8 @@ export class HospitalesService {
     return this.http.delete<HospitalActionResponse>(`${this.apiUrl}/${nroHospital}`);
   }
 
-  //FUNCION ENCARGADA DE CONSULTAR EL BANCO DE SANGRE DE UN HOSPITAL
+  //FUNCION ENCARGADA DE CONSULTAR EL BANCO DE SANGRE DE UN HOSPITAL EN SOLO LECTURA
   obtenerBancoHospital(nroHospital: number): Observable<BancoHospitalResponse> {
     return this.http.get<BancoHospitalResponse>(`${this.apiUrl}/${nroHospital}/banco-sangre`);
-  }
-
-  //FUNCION ENCARGADA DE AJUSTAR LITROS EN EL BANCO DE SANGRE DE UN HOSPITAL
-  ajustarBancoHospital(nroHospital: number, data: AjusteBancoRequest): Observable<HospitalActionResponse> {
-    return this.http.post<HospitalActionResponse>(`${this.apiUrl}/${nroHospital}/banco-sangre/ajustar`, data);
   }
 }
