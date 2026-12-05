@@ -3,26 +3,32 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
+  NgZone,
+  OnDestroy,
   OnInit,
   ViewChild,
-  inject,
-  NgZone
+  inject
 } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { FormsModule } from '@angular/forms';
+import {
+  FormBuilder,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  Validators
+} from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { AuthService } from '../../services/auth';
 import {
+  BancoSangreItem,
   Hospital,
   HospitalRequest,
   HospitalesService
 } from '../../services/hospitales';
-
 import {
-  MapaUbicacionesComponent,
-  CoordenadasSeleccionadas
+  CoordenadasSeleccionadas,
+  MapaUbicacionesComponent
 } from '../../shared/components/mapa-ubicaciones/mapa-ubicaciones';
 
 type ModoFormulario = 'CREAR' | 'EDITAR';
@@ -38,7 +44,7 @@ type ModoFormulario = 'CREAR' | 'EDITAR';
   ],
   templateUrl: './hospitales.html'
 })
-export class HospitalesComponent implements OnInit {
+export class HospitalesComponent implements OnInit, OnDestroy {
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private authService = inject(AuthService);
@@ -50,22 +56,29 @@ export class HospitalesComponent implements OnInit {
   formularioHospital?: ElementRef<HTMLElement>;
 
   hospitales: Hospital[] = [];
+  hospitalBancoActivo: Hospital | null = null;
+  bancoItems: BancoSangreItem[] = [];
 
   busqueda = '';
   rolUsuario = '';
 
   isLoading = false;
+  isLoadingBanco = false;
   isSaving = false;
   isDeleting = false;
+  isAjustandoStock = false;
 
   errorMessage = '';
   successMessage = '';
 
   mostrarFormulario = false;
   mostrarMapaFormulario = false;
+  mostrarModalAjuste = false;
 
   modoFormulario: ModoFormulario = 'CREAR';
   hospitalSeleccionado: Hospital | null = null;
+  itemAjuste: BancoSangreItem | null = null;
+  deltaLitros = 0.45;
 
   hospitalForm: FormGroup = this.fb.group({
     nombre_hospital: ['', [Validators.required, Validators.minLength(3)]],
@@ -74,11 +87,24 @@ export class HospitalesComponent implements OnInit {
     longitud: ['', [Validators.required, Validators.min(-180), Validators.max(180)]]
   });
 
+  private mapTimer: ReturnType<typeof setTimeout> | null = null;
+  private scrollTimer: ReturnType<typeof setTimeout> | null = null;
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+  //FUNCION ENCARGADA DE INICIALIZAR EL ROL DEL USUARIO Y CARGAR LOS HOSPITALES
   ngOnInit(): void {
     this.rolUsuario = this.authService.getRol();
     this.cargarHospitales();
   }
 
+  //FUNCION ENCARGADA DE LIMPIAR TIMERS PENDIENTES AL DESTRUIR EL COMPONENTE
+  ngOnDestroy(): void {
+    if (this.mapTimer !== null) clearTimeout(this.mapTimer);
+    if (this.scrollTimer !== null) clearTimeout(this.scrollTimer);
+    if (this.toastTimer !== null) clearTimeout(this.toastTimer);
+  }
+
+  //FUNCION ENCARGADA DE CARGAR HOSPITALES Y SELECCIONAR UNO PARA SU BANCO DE SANGRE
   cargarHospitales(limpiarMensajes: boolean = true): void {
     this.isLoading = true;
 
@@ -89,7 +115,8 @@ export class HospitalesComponent implements OnInit {
 
     this.cdr.detectChanges();
 
-    this.hospitalesService.obtenerHospitales()
+    this.hospitalesService
+      .obtenerHospitales()
       .pipe(
         finalize(() => {
           this.ngZone.run(() => {
@@ -101,8 +128,6 @@ export class HospitalesComponent implements OnInit {
       .subscribe({
         next: (res) => {
           this.ngZone.run(() => {
-            console.log('Hospitales cargados:', res);
-
             if (!res.success) {
               this.errorMessage = res.message || 'No se pudieron cargar los hospitales.';
               this.cdr.detectChanges();
@@ -110,13 +135,113 @@ export class HospitalesComponent implements OnInit {
             }
 
             this.hospitales = [...(res.hospitales || [])];
+
+            if (this.hospitales.length > 0) {
+              const coincidencia = this.hospitalBancoActivo
+                ? this.hospitales.find((h) => h.nro_hospital === this.hospitalBancoActivo?.nro_hospital)
+                : null;
+              this.verBancoSangre(coincidencia || this.hospitales[0]);
+            } else {
+              this.hospitalBancoActivo = null;
+              this.bancoItems = [];
+            }
+
             this.cdr.detectChanges();
           });
         },
         error: (err) => {
           this.ngZone.run(() => {
-            console.error('Error al cargar hospitales:', err);
-            this.errorMessage = err.error?.detail || 'Error al cargar los hospitales.';
+            this.errorMessage = err?.error?.detail || 'Error al cargar los hospitales.';
+            this.cdr.detectChanges();
+          });
+        }
+      });
+  }
+
+  //FUNCION ENCARGADA DE CONSULTAR EL BANCO DE SANGRE DE UN HOSPITAL
+  verBancoSangre(hospital: Hospital): void {
+    this.hospitalBancoActivo = hospital;
+    this.isLoadingBanco = true;
+    this.cdr.detectChanges();
+
+    this.hospitalesService
+      .obtenerBancoHospital(hospital.nro_hospital)
+      .pipe(
+        finalize(() => {
+          this.ngZone.run(() => {
+            this.isLoadingBanco = false;
+            this.cdr.detectChanges();
+          });
+        })
+      )
+      .subscribe({
+        next: (res) => {
+          this.ngZone.run(() => {
+            this.bancoItems = res?.banco || [];
+            this.cdr.detectChanges();
+          });
+        },
+        error: () => {
+          this.ngZone.run(() => {
+            this.bancoItems = [];
+            this.cdr.detectChanges();
+          });
+        }
+      });
+  }
+
+  //FUNCION ENCARGADA DE ABRIR EL MODAL PARA AJUSTAR LITROS DE UN GRUPO SANGUINEO
+  abrirAjusteStock(item: BancoSangreItem): void {
+    if (!this.esAdministrador) return;
+    this.itemAjuste = item;
+    this.deltaLitros = 0.45;
+    this.mostrarModalAjuste = true;
+    this.cdr.detectChanges();
+  }
+
+  //FUNCION ENCARGADA DE GUARDAR EL AJUSTE DE LITROS EN EL BANCO SANGUINEO
+  confirmarAjusteStock(): void {
+    if (!this.esAdministrador || !this.hospitalBancoActivo || !this.itemAjuste) return;
+
+    const delta = Number(this.deltaLitros);
+    if (!delta || delta === 0) {
+      this.errorMessage = 'Ingresa una variación distinta de 0 (positiva para sumar, negativa para descontar).';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.isAjustandoStock = true;
+    this.errorMessage = '';
+    this.cdr.detectChanges();
+
+    this.hospitalesService
+      .ajustarBancoHospital(this.hospitalBancoActivo.nro_hospital, {
+        id_sangre: this.itemAjuste.id_sangre,
+        delta_lts: delta
+      })
+      .pipe(
+        finalize(() => {
+          this.ngZone.run(() => {
+            this.isAjustandoStock = false;
+            this.cdr.detectChanges();
+          });
+        })
+      )
+      .subscribe({
+        next: (res) => {
+          this.ngZone.run(() => {
+            this.mostrarModalAjuste = false;
+            this.successMessage = res?.message || 'Stock del banco sanguíneo actualizado.';
+            if (this.hospitalBancoActivo) {
+              this.verBancoSangre(this.hospitalBancoActivo);
+            }
+            this.limpiarMensajeExito();
+            this.cdr.detectChanges();
+          });
+        },
+        error: (err) => {
+          this.ngZone.run(() => {
+            this.errorMessage = err?.error?.detail || 'No se pudo actualizar el inventario.';
             this.cdr.detectChanges();
           });
         }
@@ -129,17 +254,15 @@ export class HospitalesComponent implements OnInit {
 
   get hospitalesFiltrados(): Hospital[] {
     const texto = this.busqueda.trim().toLowerCase();
+    if (!texto) return this.hospitales;
 
-    if (!texto) {
-      return this.hospitales;
-    }
-
-    return this.hospitales.filter((hospital) =>
-      String(hospital.nro_hospital || '').includes(texto) ||
-      String(hospital.nombre_hospital || '').toLowerCase().includes(texto) ||
-      String(hospital.direccion || '').toLowerCase().includes(texto) ||
-      String(hospital.latitud || '').includes(texto) ||
-      String(hospital.longitud || '').includes(texto)
+    return this.hospitales.filter(
+      (hospital) =>
+        String(hospital.nro_hospital || '').includes(texto) ||
+        String(hospital.nombre_hospital || '').toLowerCase().includes(texto) ||
+        String(hospital.direccion || '').toLowerCase().includes(texto) ||
+        String(hospital.latitud || '').includes(texto) ||
+        String(hospital.longitud || '').includes(texto)
     );
   }
 
@@ -147,28 +270,16 @@ export class HospitalesComponent implements OnInit {
     return this.hospitales.length;
   }
 
-  get totalConUbicacion(): number {
-    return this.hospitales.filter(h =>
-      h.latitud !== null &&
-      h.latitud !== undefined &&
-      h.longitud !== null &&
-      h.longitud !== undefined
-    ).length;
-  }
-
-  get totalSinUbicacion(): number {
-    return this.hospitales.filter(h =>
-      h.latitud === null ||
-      h.latitud === undefined ||
-      h.longitud === null ||
-      h.longitud === undefined
-    ).length;
+  get totalLitrosBancoActivo(): number {
+    const total = this.bancoItems.reduce(
+      (acc, item) => acc + (Number(item.cant_lts_disponible) || 0),
+      0
+    );
+    return Number(total.toFixed(2));
   }
 
   get formularioTitulo(): string {
-    return this.modoFormulario === 'CREAR'
-      ? 'Registrar hospital'
-      : 'Editar hospital';
+    return this.modoFormulario === 'CREAR' ? 'Registrar hospital' : 'Editar hospital';
   }
 
   get formularioDescripcion(): string {
@@ -178,9 +289,7 @@ export class HospitalesComponent implements OnInit {
   }
 
   get textoBotonGuardar(): string {
-    return this.modoFormulario === 'CREAR'
-      ? 'Guardar hospital'
-      : 'Actualizar hospital';
+    return this.modoFormulario === 'CREAR' ? 'Guardar hospital' : 'Actualizar hospital';
   }
 
   get coordenadasFormularioValidas(): boolean {
@@ -202,14 +311,12 @@ export class HospitalesComponent implements OnInit {
     if (!this.coordenadasFormularioValidas) {
       return 'Selecciona una ubicación en el mapa.';
     }
-
     return `${this.latitud.value}, ${this.longitud.value}`;
   }
 
+  //FUNCION ENCARGADA DE ABRIR EL FORMULARIO PARA CREAR UN HOSPITAL
   abrirCrear(): void {
-    if (!this.esAdministrador) {
-      return;
-    }
+    if (!this.esAdministrador) return;
 
     this.modoFormulario = 'CREAR';
     this.hospitalSeleccionado = null;
@@ -229,10 +336,9 @@ export class HospitalesComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE ABRIR EL FORMULARIO PARA EDITAR UN HOSPITAL EXISTENTE
   abrirEditar(hospital: Hospital): void {
-    if (!this.esAdministrador) {
-      return;
-    }
+    if (!this.esAdministrador) return;
 
     this.modoFormulario = 'EDITAR';
     this.hospitalSeleccionado = hospital;
@@ -252,6 +358,7 @@ export class HospitalesComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE CERRAR Y REINICIAR EL FORMULARIO DE HOSPITAL
   cancelarFormulario(): void {
     this.mostrarFormulario = false;
     this.mostrarMapaFormulario = false;
@@ -261,10 +368,9 @@ export class HospitalesComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE SINCRONIZAR COORDENADAS EMITIDAS POR EL MAPA
   actualizarCoordenadasDesdeMapa(coords: CoordenadasSeleccionadas): void {
-    if (!coords || coords.latitud === 0 || coords.longitud === 0) {
-      return;
-    }
+    if (!coords || coords.latitud === 0 || coords.longitud === 0) return;
 
     this.hospitalForm.patchValue({
       latitud: coords.latitud,
@@ -273,10 +379,10 @@ export class HospitalesComponent implements OnInit {
 
     this.latitud.markAsTouched();
     this.longitud.markAsTouched();
-
     this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE VALIDAR Y GUARDAR CREACION O EDICION DE HOSPITAL
   guardarHospital(): void {
     if (!this.esAdministrador) {
       this.errorMessage = 'No tienes permisos para realizar esta acción.';
@@ -292,7 +398,6 @@ export class HospitalesComponent implements OnInit {
     }
 
     const raw = this.hospitalForm.value;
-
     const payload: HospitalRequest = {
       nombre_hospital: String(raw.nombre_hospital || '').trim(),
       direccion: String(raw.direccion || '').trim(),
@@ -313,8 +418,10 @@ export class HospitalesComponent implements OnInit {
     this.actualizarHospital(payload);
   }
 
+  //FUNCION ENCARGADA DE ENVIAR EL REGISTRO DE UN NUEVO HOSPITAL
   private crearHospital(payload: HospitalRequest): void {
-    this.hospitalesService.crearHospital(payload)
+    this.hospitalesService
+      .crearHospital(payload)
       .pipe(
         finalize(() => {
           this.ngZone.run(() => {
@@ -351,14 +458,14 @@ export class HospitalesComponent implements OnInit {
         },
         error: (err) => {
           this.ngZone.run(() => {
-            console.error('Error al crear hospital:', err);
-            this.errorMessage = err.error?.detail || 'Error al registrar el hospital.';
+            this.errorMessage = err?.error?.detail || 'Error al registrar el hospital.';
             this.cdr.detectChanges();
           });
         }
       });
   }
 
+  //FUNCION ENCARGADA DE ENVIAR LA ACTUALIZACION DE UN HOSPITAL EXISTENTE
   private actualizarHospital(payload: HospitalRequest): void {
     if (!this.hospitalSeleccionado) {
       this.errorMessage = 'No hay hospital seleccionado para actualizar.';
@@ -369,7 +476,8 @@ export class HospitalesComponent implements OnInit {
 
     const nroHospital = this.hospitalSeleccionado.nro_hospital;
 
-    this.hospitalesService.actualizarHospital(nroHospital, payload)
+    this.hospitalesService
+      .actualizarHospital(nroHospital, payload)
       .pipe(
         finalize(() => {
           this.ngZone.run(() => {
@@ -399,6 +507,16 @@ export class HospitalesComponent implements OnInit {
                 : hospital
             );
 
+            if (this.hospitalBancoActivo?.nro_hospital === nroHospital) {
+              this.hospitalBancoActivo = {
+                ...this.hospitalBancoActivo,
+                nombre_hospital: payload.nombre_hospital,
+                direccion: payload.direccion,
+                latitud: payload.latitud,
+                longitud: payload.longitud
+              };
+            }
+
             this.successMessage = res.message || 'Hospital actualizado correctamente.';
             this.mostrarFormulario = false;
             this.mostrarMapaFormulario = false;
@@ -417,14 +535,14 @@ export class HospitalesComponent implements OnInit {
         },
         error: (err) => {
           this.ngZone.run(() => {
-            console.error('Error al actualizar hospital:', err);
-            this.errorMessage = err.error?.detail || 'Error al actualizar el hospital.';
+            this.errorMessage = err?.error?.detail || 'Error al actualizar el hospital.';
             this.cdr.detectChanges();
           });
         }
       });
   }
 
+  //FUNCION ENCARGADA DE CONFIRMAR Y ELIMINAR UN HOSPITAL
   eliminarHospital(hospital: Hospital): void {
     if (!this.esAdministrador) {
       this.errorMessage = 'No tienes permisos para eliminar hospitales.';
@@ -433,19 +551,17 @@ export class HospitalesComponent implements OnInit {
     }
 
     const confirmado = confirm(
-      `¿Seguro que deseas eliminar el hospital "${hospital.nombre_hospital}"?\n\nEsta acción puede afectar su inventario sanguíneo relacionado.`
+      `¿Seguro que deseas eliminar el hospital "${hospital.nombre_hospital}"?`
     );
-
-    if (!confirmado) {
-      return;
-    }
+    if (!confirmado) return;
 
     this.isDeleting = true;
     this.errorMessage = '';
     this.successMessage = '';
     this.cdr.detectChanges();
 
-    this.hospitalesService.eliminarHospital(hospital.nro_hospital)
+    this.hospitalesService
+      .eliminarHospital(hospital.nro_hospital)
       .pipe(
         finalize(() => {
           this.ngZone.run(() => {
@@ -464,11 +580,20 @@ export class HospitalesComponent implements OnInit {
             }
 
             this.hospitales = this.hospitales.filter(
-              item => item.nro_hospital !== hospital.nro_hospital
+              (item) => item.nro_hospital !== hospital.nro_hospital
             );
 
             if (this.hospitalSeleccionado?.nro_hospital === hospital.nro_hospital) {
               this.cancelarFormulario();
+            }
+
+            if (this.hospitalBancoActivo?.nro_hospital === hospital.nro_hospital) {
+              this.hospitalBancoActivo = this.hospitales[0] || null;
+              if (this.hospitalBancoActivo) {
+                this.verBancoSangre(this.hospitalBancoActivo);
+              } else {
+                this.bancoItems = [];
+              }
             }
 
             this.successMessage = res.message || 'Hospital eliminado correctamente.';
@@ -478,23 +603,25 @@ export class HospitalesComponent implements OnInit {
         },
         error: (err) => {
           this.ngZone.run(() => {
-            console.error('Error al eliminar hospital:', err);
-            this.errorMessage = err.error?.detail || 'Error al eliminar el hospital.';
+            this.errorMessage = err?.error?.detail || 'Error al eliminar el hospital.';
             this.cdr.detectChanges();
           });
         }
       });
   }
 
+  //FUNCION ENCARGADA DE LIMPIAR EL FILTRO DE BUSQUEDA
   limpiarBusqueda(): void {
     this.busqueda = '';
     this.cdr.detectChanges();
   }
 
+  //FUNCION ENCARGADA DE VOLVER A LA PANTALLA PRINCIPAL
   volverHome(): void {
     this.router.navigate(['/home']);
   }
 
+  //FUNCION ENCARGADA DE ABRIR LA UBICACION DEL HOSPITAL EN GOOGLE MAPS
   abrirMapaHospital(hospital: Hospital): void {
     const lat = Number(hospital.latitud);
     const lng = Number(hospital.longitud);
@@ -508,6 +635,7 @@ export class HospitalesComponent implements OnInit {
     window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank');
   }
 
+  //FUNCION ENCARGADA DE COPIAR LAS COORDENADAS DEL HOSPITAL AL PORTAPAPELES
   copiarCoordenadas(hospital: Hospital): void {
     const texto = `${hospital.latitud}, ${hospital.longitud}`;
 
@@ -526,28 +654,22 @@ export class HospitalesComponent implements OnInit {
     });
   }
 
+  //FUNCION ENCARGADA DE FORMATEAR FECHAS DE REGISTRO A DD/MM/AAAA HH:MM
   formatearFecha(fecha: string | null | undefined): string {
-    if (!fecha) {
-      return 'Sin fecha';
-    }
+    if (!fecha) return 'Sin fecha';
 
     const sinMilisegundos = fecha.split('.')[0];
     const partes = sinMilisegundos.split(' ');
-
-    if (partes.length !== 2) {
-      return fecha;
-    }
+    if (partes.length !== 2) return fecha;
 
     const fechaPartes = partes[0].split('-');
     const horaPartes = partes[1].split(':');
-
-    if (fechaPartes.length !== 3 || horaPartes.length < 2) {
-      return fecha;
-    }
+    if (fechaPartes.length !== 3 || horaPartes.length < 2) return fecha;
 
     return `${fechaPartes[2]}/${fechaPartes[1]}/${fechaPartes[0]} ${horaPartes[0]}:${horaPartes[1]}`;
   }
 
+  //FUNCION ENCARGADA DE IDENTIFICAR UN HOSPITAL EN *NGFOR
   trackByHospital(index: number, hospital: Hospital): number {
     return hospital.nro_hospital || index;
   }
@@ -568,11 +690,12 @@ export class HospitalesComponent implements OnInit {
     return this.hospitalForm.controls['longitud'];
   }
 
+  //FUNCION ENCARGADA DE REFRESCAR EL COMPONENTE DE MAPA DEL FORMULARIO
   private reiniciarMapaFormulario(): void {
     this.mostrarMapaFormulario = false;
     this.cdr.detectChanges();
 
-    setTimeout(() => {
+    this.mapTimer = setTimeout(() => {
       this.ngZone.run(() => {
         this.mostrarMapaFormulario = true;
         this.cdr.detectChanges();
@@ -580,8 +703,9 @@ export class HospitalesComponent implements OnInit {
     }, 0);
   }
 
+  //FUNCION ENCARGADA DE DESPLAZAR LA VISTA HACIA EL FORMULARIO ACTIVO
   private enfocarFormulario(): void {
-    setTimeout(() => {
+    this.scrollTimer = setTimeout(() => {
       this.formularioHospital?.nativeElement.scrollIntoView({
         behavior: 'smooth',
         block: 'start'
@@ -589,8 +713,10 @@ export class HospitalesComponent implements OnInit {
     }, 120);
   }
 
+  //FUNCION ENCARGADA DE OCULTAR AUTOMATICAMENTE EL MENSAJE DE EXITO
   private limpiarMensajeExito(): void {
-    setTimeout(() => {
+    if (this.toastTimer !== null) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
       this.ngZone.run(() => {
         this.successMessage = '';
         this.cdr.detectChanges();
